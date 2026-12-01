@@ -1,5 +1,5 @@
 # ROGUE INVADER
-**Version 0.15**
+**Version 0.16.1**
 
 ![Rogue Invader ship blasting through asteroids](docs/rogue-invader.png)
 
@@ -21,22 +21,19 @@ Have any suggestions? Open a new [issue](https://github.com/Jarmahent/RogueInvad
 
 - [x] Add a pause screen
 - [x] Add a resizable window
-- [x] Implement the gold system
-- [x] Implement the gold system and labels
+- [x] XP system
 - [x] Implement thruster animation when the ship moves forward
 - [x] Add basic health and movement for the ship and enemies
-- [x] Add the dashing mechanic
-- [x] Add shooting mechanics
+- [x] Dashing mechanic
+- [x] Stamina
+- [x] Shooting mechanics
+- [x] Timer
+- [x] Scaling based off time
 
-### What is not implemented
 
-#### In Progress
 
-- [ ] Figure out how modifiers will be acquired
+# To-Do
 
-#### To-Do
-
-- [ ] Figure out level progression
 - [ ] Implement a marketplace for purchasing upgrades
 - [ ] Implement a stamina mechanic for dashing
 - [ ] Implement a main menu
