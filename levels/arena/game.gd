@@ -18,14 +18,11 @@ signal xp_changed(current: int, target: int)
 
 var gold: int = 0
 var asteroids_destroyed: int = 0
-var stage_targets: Array[int] = [5, 30, 45, 100, 150]
-var stage_index: int = 0
-var stage_kills: int = 0
-var stage_active: bool = true
 var xp: int = 0
 var player_level: int = 1
 var xp_to_next_level: int = 5
 var pending_upgrades: int = 0
+var elapsed_time: float = 0.0
 
 func _on_xp_awarded(amount: int) -> void:
 	var ship := get_node_or_null("Ship")
@@ -58,16 +55,25 @@ func _on_asteroid_destroyed() -> void:
 func _ready() -> void:
 	market.upgrade_requested.connect(_on_upgrade_requested)
 	await get_tree().create_timer(spawn_delay, false).timeout
-	while(is_inside_tree()):
-		# The ship removes itself on death, which ends spawning for this run.
-		if not is_instance_valid(get_node_or_null("Ship")):
+	while is_inside_tree():
+		var ship := get_node_or_null("Ship")
+		if ship == null or ship.is_queued_for_deletion():
 			return
-		# Spawn at most one asteroid per check and only below the active cap.
-		var asteroid_count := get_tree().get_nodes_in_group("asteroids").size()
+			
+		var difficulty := get_difficulty()
+		var asteroid_count := (
+			get_tree().get_nodes_in_group("asteroids").size()
+		)
+		var asteroid_cap := int(difficulty["cap"])
 		
-		if asteroid_count < max_asteroids:
+		if asteroid_count < asteroid_cap:
 			spawn_asteroid()
-		await get_tree().create_timer(spawn_interval, false).timeout
+		
+		var interval := (
+			spawn_interval / float(difficulty["rate"])
+		)
+		
+		await get_tree().create_timer(interval, false).timeout
 	
 func _open_market() -> void:
 	if pending_upgrades <= 0 or market.visible:
@@ -81,6 +87,21 @@ func _open_market() -> void:
 	get_tree().paused = true
 	market.refresh_choices()
 	market.show()
+
+func get_difficulty() -> Dictionary:
+	var steps := maxi(floori(elapsed_time / 30.0) - 1, 0)
+	
+	return {
+		"rate": 1.0 + steps * 0.38,
+		"velocity": 1.0 + steps * 0.27,
+		"cap": 30 + steps * 10
+	}
+
+func _process(delta: float) -> void:
+	var ship := get_node_or_null("Ship")
+	if ship == null or ship.is_queued_for_deletion():
+		return
+	elapsed_time += delta
 
 func _on_upgrade_requested(upgrade_id: String) -> void:
 	if pending_upgrades <= 0 or not market.visible:
@@ -153,6 +174,12 @@ func spawn_asteroid() -> void:
 	
 	var asteroid = asteroid_scene.instantiate()
 	asteroid.size_multiplier = size_multiplier
+	
+	var difficulty := get_difficulty()
+	var velocity_multiplier := float(difficulty["velocity"])
+	
+	asteroid.min_drift_speed *= velocity_multiplier
+	asteroid.max_drift_speed *= velocity_multiplier
 	
 	asteroid.position = to_local(spawn_position)
 	asteroid.collision_layer = 2

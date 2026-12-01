@@ -75,6 +75,15 @@ mouse_filter = 2
 layout_mode = 2
 text = "RESTART"
 
+[node name="TimerLabel" type="Label" parent="HUD" unique_id=2115415426]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -42.0
+offset_bottom = 23.0
+grow_horizontal = 0
+text = "00:00"
+
 [node name="PauseMenu" parent="." unique_id=1588873985 instance=ExtResource("4_7jktm")]
 
 [node name="Market" parent="." unique_id=1712347134 instance=ExtResource("6_ryrav")]

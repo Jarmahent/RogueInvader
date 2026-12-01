@@ -10,6 +10,7 @@ extends CanvasLayer
 @onready var xp_label: Label = $InfoPanel/XPLabel
 @onready var xp_bar: ProgressBar = $InfoPanel/XPBar
 @onready var stamina_bar: ProgressBar = $InfoPanel/StaminaBar
+@onready var timer_label: Label = $TimerLabel
 
 # Connect to future health changes and read the current health immediately
 # so the display is initialized before the first hit.awaw aawwdwda
@@ -44,6 +45,18 @@ func _on_health_changed(
 # Reloading Game creates a fresh ship, HUD, and asteroid spawn loop.
 func _on_restart_pressed() -> void:
 	get_tree().reload_current_scene()
+
+func _process(_delta: float) -> void:
+	var total_milliseconds := int(game.elapsed_time * 1000.0)
+	var minutes := floori(total_milliseconds / 60000.0)
+	var seconds := floori(total_milliseconds / 1000.0) % 60
+	var milliseconds := total_milliseconds % 1000
+
+	timer_label.text = "%02d:%02d.%03d" % [
+		minutes,
+		seconds,
+		milliseconds
+	]
 
 func _on_stamina_changed(stamina: float, max_stamina: float) -> void:
 	stamina_bar.value = stamina

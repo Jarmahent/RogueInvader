@@ -20,12 +20,12 @@ layout_mode = 2
 [node name="MarketContent" type="VBoxContainer" parent="MarketCenter/MarketPanel" unique_id=53122781]
 layout_mode = 2
 
-[node name="UpgradeChoices" type="VBoxContainer" parent="MarketCenter/MarketPanel/MarketContent" unique_id=676368308]
-layout_mode = 2
-
 [node name="TitleLabel" type="Label" parent="MarketCenter/MarketPanel/MarketContent" unique_id=1162336992]
 layout_mode = 2
 text = "Stage complete! Market"
+
+[node name="UpgradeChoices" type="VBoxContainer" parent="MarketCenter/MarketPanel/MarketContent" unique_id=676368308]
+layout_mode = 2
 
 [node name="GoldLabel" type="Label" parent="MarketCenter/MarketPanel/MarketContent" unique_id=1315789734]
 layout_mode = 2
