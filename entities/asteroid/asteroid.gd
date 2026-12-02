@@ -134,4 +134,5 @@ func _play_explosion() -> void:
 func _on_body_entered(body: Node) -> void:
 	if body is CharacterBody2D and body.has_method("take_damage"):
 		if not body.is_in_group("asteroids"):
+			take_damage(get_impact_damage(body.velocity))
 			body.take_damage(get_impact_damage(body.velocity))
