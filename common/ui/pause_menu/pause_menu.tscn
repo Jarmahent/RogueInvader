@@ -63,11 +63,36 @@ layout_mode = 2
 disabled = true
 text = "Audio"
 
+[node name="Controls" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=2118563229]
+layout_mode = 2
+text = "Controls"
+
 [node name="Back" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=508096457]
+layout_mode = 2
+text = "Back"
+
+[node name="ControlsContainer" type="VBoxContainer" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" unique_id=973949227]
+visible = false
+layout_mode = 2
+
+[node name="ControlsLabel" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=1871266464]
+layout_mode = 2
+
+[node name="Shoot" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=1000595568]
+layout_mode = 2
+text = "Shoot: Mouse 1 ( Left click )"
+
+[node name="Dash" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=951357200]
+layout_mode = 2
+text = "Dash: Spacebar"
+
+[node name="Back" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=1470106658]
 layout_mode = 2
 text = "Back"
 
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Options" to="." method="_on_options_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/ExitToDesktop" to="." method="_on_exit_to_desktop_pressed"]
+[connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Controls" to="." method="_on_controls_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer/Back" to="." method="_on_back_pressed"]

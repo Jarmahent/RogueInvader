@@ -16,6 +16,9 @@ var market_open: bool = false
 @onready var stats_label: Label = (
 		$CenterContainerOverlay/MenuOverlay/StatsOverlay/Stats
 )
+@onready var controls: VBoxContainer = (
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer
+)
 
 
 # Start with the overlay hidden and the main buttons ready to show.
@@ -76,8 +79,12 @@ func _set_paused(paused: bool) -> void:
 
 func _show_main_menu() -> void:
 	main_buttons.show()
+	controls.hide()
 	options_buttons.hide()
 
+func _show_controls() -> void:
+	options_buttons.hide()
+	controls.show()
 
 # The scene connects each working button's pressed signal to its handler.
 func _on_resume_pressed() -> void:
@@ -94,6 +101,8 @@ func _on_options_pressed() -> void:
 func _on_back_pressed() -> void:
 	_show_main_menu()
 
+func _on_controls_pressed() -> void:
+	_show_controls()
 
 func _on_exit_to_desktop_pressed() -> void:
 	get_tree().quit()
