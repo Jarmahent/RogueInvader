@@ -14,6 +14,7 @@ signal destroyed
 @export var damage_per_speed: float = 0.1
 @export var minimum_contact_damage: int = 5
 @export var offscreen_despawn_delay: float = 5.0
+@export var ship_position: Vector2
 
 var health: int
 var time_offscreen: float = 0.0
@@ -41,9 +42,9 @@ func _ready() -> void:
 	health_bar.value = health
 
 	# Randomize both the initial direction and the initial speed.
-	var angle := randf_range(0.0, TAU)
+	var direction := (ship_position - global_position).normalized()
 	var speed := randf_range(min_drift_speed, max_drift_speed)
-	linear_velocity = Vector2.RIGHT.rotated(angle) * speed
+	linear_velocity = direction * speed
 
 
 # Cancel the asteroid's rotation on the bar and keep it centered below

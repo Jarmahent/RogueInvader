@@ -84,6 +84,7 @@ func spawn_asteroid() -> void:
 			-asteroid_radius - 20.0
 	)
 
+
 	if spawn_rect.size.x <= 0.0 or spawn_rect.size.y <= 0.0:
 		return
 
@@ -119,6 +120,7 @@ func spawn_asteroid() -> void:
 	asteroid.collision_layer = 2
 	asteroid.collision_mask = 3
 	asteroid.add_to_group("asteroids")
+	asteroid.ship_position = global_position
 
 	asteroid.xp_awarded.connect(_on_xp_awarded)
 	asteroid.destroyed.connect(_on_asteroid_destroyed)
