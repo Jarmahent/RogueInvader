@@ -1,16 +1,14 @@
 extends Control
 
-
 @onready var main_buttons: VBoxContainer = $MenuCenter/MainButtons
 @onready var options_buttons: VBoxContainer = $MenuCenter/OptionsButtons
-
 
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	main_buttons.show()
 	options_buttons.hide()
-	
+
 	if OS.has_feature("web"):
 		$MenuCenter/MainButtons/ExitButton.hide()
 

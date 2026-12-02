@@ -1,31 +1,47 @@
+extends CanvasLayer
 # The scene sets this layer's process mode to Always so its input and buttons
 # keep working while the rest of the game is paused.
-extends CanvasLayer
 
+var market_open: bool = false
 
 # Both button groups are children of the overlay. Showing one group can
 # therefore be done independently of the other.
 @onready var overlay: CenterContainer = $CenterContainerOverlay
 @onready var main_buttons: VBoxContainer = (
-	$CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons
 )
 @onready var options_buttons: VBoxContainer = (
-	$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons
 )
 @onready var stats_label: Label = (
-	$CenterContainerOverlay/MenuOverlay/StatsOverlay/Stats
+		$CenterContainerOverlay/MenuOverlay/StatsOverlay/Stats
 )
 
-var market_open: bool = false
 
 # Start with the overlay hidden and the main buttons ready to show.
 func _ready() -> void:
 	overlay.hide()
 	_show_main_menu()
-	
+
 	# We dont need to show the exit to desktop button on the web
 	if OS.has_feature("web"):
 		$MenuOverlay/MainButtons/ExitToDesktop.hide()
+
+
+# Handle Escape after the UI has had a chance to use the event.
+func _unhandled_input(event: InputEvent) -> void:
+	if market_open:
+		return
+
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+
+		# Escape goes back from Options. On the main screen or during play,
+		# it toggles pause.
+		if options_buttons.visible and overlay.visible:
+			_show_main_menu()
+		else:
+			_set_paused(not get_tree().paused)
 
 
 func _update_stats() -> void:
@@ -33,62 +49,51 @@ func _update_stats() -> void:
 	if ship == null or ship.is_queued_for_deletion():
 		stats_label.text = ""
 		return
-	
+
 	stats_label.text = (
-		"SHIP STATS\n\n"
-		+ "Health: %d / %d\n"
-		+ "Projectile damage: %d\n"
-		+ "Projectile speed: %.0f px/s"
+			"SHIP STATS\n\n"
+			+ "Health: %d / %d\n"
+			+ "Projectile damage: %d\n"
+			+ "Projectile speed: %.0f px/s"
 	) % [
 		ship.health,
 		ship.max_health,
 		ship.bullet_damage,
-		ship.bullet_speed
+		ship.bullet_speed,
 	]
-		
 
-# Handle Escape after the UI has had a chance to use the event.
-func _unhandled_input(event: InputEvent) -> void:
-	if market_open:
-		return
-		
-	if event.is_action_pressed("pause"):
-		get_viewport().set_input_as_handled()
-		
-		# Escape goes back from Options. On the main screen or during play,
-		# it toggles pause.
-		if options_buttons.visible and overlay.visible:
-			_show_main_menu()
-		else:
-			_set_paused(not get_tree().paused)
-			
-			
+
 # Pause the whole scene tree and keep the overlay visibility in sync.
 # Reset to the main button group for the next time the menu opens.
 func _set_paused(paused: bool) -> void:
 	if paused:
 		_update_stats()
-		
+
 	get_tree().paused = paused
 	overlay.visible = paused
 	_show_main_menu()
-	
+
+
 func _show_main_menu() -> void:
 	main_buttons.show()
 	options_buttons.hide()
-	
+
+
 # The scene connects each working button's pressed signal to its handler.
 func _on_resume_pressed() -> void:
 	_set_paused(false)
-	
+
+
 # Switch groups while staying paused. The graphics and audio buttons are
 # disabled placeholders in the scene.
 func _on_options_pressed() -> void:
 	main_buttons.hide()
 	options_buttons.show()
-	
+
+
 func _on_back_pressed() -> void:
 	_show_main_menu()
-	
+
+
 func _on_exit_to_desktop_pressed() -> void:
 	get_tree().quit()

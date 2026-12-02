@@ -1,10 +1,9 @@
+extends CharacterBody2D
 # The player ship handles movement, shooting, and damage. The HUD listens
 # for health changes so the ship can stay independent of the UI.
-extends CharacterBody2D
 
 signal health_changed(current_health: int, maximum_health: int)
 signal stamina_changed(current_stamina: float, max_stamina: float)
-
 
 # Exported settings can be tuned in the Inspector. Speed is in pixels per
 # second and acceleration is in pixels per second squared.
@@ -27,13 +26,6 @@ signal stamina_changed(current_stamina: float, max_stamina: float)
 @export var dash_stamina_cost: float = 25.0
 @export var stamina_regen_rate: float = 20.0
 
-
-
-# The Muzzle child marks where bullets appear. @onready resolves it when
-# the ship and its children are ready.
-@onready var muzzle: Marker2D = $Muzzle
-@onready var thruster: CPUParticles2D = $Thruster
-
 # The dash remembers its starting direction and the ship's previous drift.
 var dash_time_left: float = 0.0
 var dash_direction := Vector2.ZERO
@@ -43,50 +35,41 @@ var fire_cooldown: float = 0.0
 var damage_protection_remaining = 0.0
 var stamina: float
 
+# The Muzzle child marks where bullets appear. @onready resolves it when
+# the ship and its children are ready.
+@onready var muzzle: Marker2D = $Muzzle
+@onready var thruster: CPUParticles2D = $Thruster
+
+
 func _ready() -> void:
-	
 	health = max_health
 	stamina = max_stamina
-	
+
 	# Treat all collision surfaces as walls, with no floor.
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 
 	# Start in the middle of the game window.
 	position = Vector2.ZERO
 
-# Draw the triangle in local coordinates. Negative Y is the ship's nose.
-func _draw() -> void:
-	var points := PackedVector2Array([
-		Vector2(0, -20),
-		Vector2(-12, 14),
-		Vector2(12, 14),
-		Vector2(0, -20),
-	])
-	
-	draw_colored_polygon(points, Color.BLACK)
-	draw_polyline(points, Color.WHITE, 2.0, true)
-	
-	
+
 # delta is the time in seconds for one physics tick.
 func _physics_process(delta: float) -> void:
 	if dash_time_left <= 0.0:
 		stamina = minf(
-			stamina + stamina_regen_rate * delta,
-			max_stamina
+				stamina + stamina_regen_rate * delta,
+				max_stamina
 		)
 		stamina_changed.emit(stamina, max_stamina)
-	
+
 	# Count down temporary damage protection without going below zero.
 	damage_protection_remaining = maxf(
-		damage_protection_remaining - delta,
-		0.0
+			damage_protection_remaining - delta,
+			0.0
 	)
-	
-	
+
 	# Subtract the ship position to get a direction in world space.
 	var mouse_direction := get_global_mouse_position() - global_position
-	
-	
+
 	# Keep the last aim when the cursor is on top of the ship. Add 90 degrees
 	# because an angle of zero points right while the drawn nose points up.
 	if mouse_direction.length_squared() > 0.001:
@@ -94,18 +77,18 @@ func _physics_process(delta: float) -> void:
 
 	# A fresh press starts one dash and locks its direction for the burst.
 	if (
-		Input.is_action_just_pressed("dash")
-		and dash_time_left <= 0.0
-		and stamina >= dash_stamina_cost
+			Input.is_action_just_pressed("dash")
+			and dash_time_left <= 0.0
+			and stamina >= dash_stamina_cost
 	):
 		stamina -= dash_stamina_cost
 		stamina_changed.emit(stamina)
 		dash_direction = Vector2.UP.rotated(global_rotation)
 		pre_dash_velocity = velocity
-		
+
 		if pre_dash_velocity.dot(dash_direction) < 0.0:
 			pre_dash_velocity = Vector2.ZERO
-			
+
 		dash_time_left = dash_duration
 
 	var is_thrusting := dash_time_left <= 0.0 and Input.is_action_pressed("thrust")
@@ -129,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	for index in range(get_slide_collision_count()):
 		var collision := get_slide_collision(index)
 		var body := collision.get_collider()
-		
+
 		if body is Node and body.is_in_group("asteroids"):
 			take_damage(body.get_impact_damage(velocity))
 
@@ -139,31 +122,44 @@ func _physics_process(delta: float) -> void:
 		if dash_time_left == 0.0:
 			velocity = pre_dash_velocity
 
-
-	
 	# Holding fire repeats shots at the configured interval.
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
-	
+
 	if Input.is_action_pressed("fire") and fire_cooldown <= 0.0:
 		shoot()
 		fire_cooldown = fire_interval
-		
+
+
+# Draw the triangle in local coordinates. Negative Y is the ship's nose.
+func _draw() -> void:
+	var points := PackedVector2Array([
+		Vector2(0, -20),
+		Vector2(-12, 14),
+		Vector2(12, 14),
+		Vector2(0, -20),
+	])
+
+	draw_colored_polygon(points, Color.BLACK)
+	draw_polyline(points, Color.WHITE, 2.0, true)
+
+
 # Add the bullet to the game scene so it can travel independently of the ship.
 func shoot() -> void:
 	if bullet_scene == null:
 		return
-		
+
 	var bullet = bullet_scene.instantiate()
 	bullet.damage = bullet_damage
-	
+
 	get_tree().current_scene.add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.global_rotation = global_rotation
-	
+
 	var forward := Vector2.UP.rotated(global_rotation)
-	
+
 	# The shot inherits the ship's drift as well as its own forward speed.
 	bullet.velocity = velocity + forward * bullet_speed
+
 
 func upgrade_health(amount: int) -> void:
 	max_health += amount
@@ -176,6 +172,7 @@ func upgrade_stamina(amount: int) -> void:
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
 
+
 # Ignore hits while protected or dead. Tell the HUD the new health before
 # removing the ship so it can show the restart button at zero health.
 func take_damage(amount: int) -> void:
@@ -184,6 +181,6 @@ func take_damage(amount: int) -> void:
 	health = maxi(health - amount, 0)
 	damage_protection_remaining = damage_protection_duration
 	health_changed.emit(health, max_health)
-	
+
 	if health == 0:
 		queue_free()
