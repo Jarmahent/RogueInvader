@@ -106,7 +106,7 @@ func spawn_asteroid() -> void:
 
 	if not found_position:
 		return
-
+		
 	var asteroid = asteroid_scene.instantiate()
 	asteroid.size_multiplier = size_multiplier
 
@@ -120,7 +120,7 @@ func spawn_asteroid() -> void:
 	asteroid.collision_layer = 2
 	asteroid.collision_mask = 3
 	asteroid.add_to_group("asteroids")
-	asteroid.ship_position = global_position
+	asteroid.ship_position = ship.global_position
 
 	asteroid.xp_awarded.connect(_on_xp_awarded)
 	asteroid.destroyed.connect(_on_asteroid_destroyed)
