@@ -1,6 +1,8 @@
 extends CanvasLayer
 # The HUD displays the ship's health and offers a restart after death.
 
+@export var restart_delay: float = 2.0
+
 # Ship is a sibling of the HUD. The label, bar, and button are HUD children.
 @onready var ship = $"../Ship"
 @onready var health_label: Label = $InfoPanel/HealthLabel
@@ -14,7 +16,7 @@ extends CanvasLayer
 
 
 # Connect to future health changes and read the current health immediately
-# so the display is initialized before the first hit.awaw aawwdwda
+# so the display is initialized before the first hit.
 func _ready() -> void:
 	ship.health_changed.connect(_on_health_changed)
 	_on_health_changed(ship.health, ship.max_health)
@@ -53,8 +55,16 @@ func _on_health_changed(
 		maximum_health,
 	]
 
-	# The final health signal arrives before the ship frees itself.
-	restart_button.visible = current_health == 0
+	if current_health == 0:
+		_show_restart_after_delay()
+	else:
+		restart_button.hide()
+
+
+func _show_restart_after_delay() -> void:
+	# Freeze the delay along with the explosion when the game is paused.
+	await get_tree().create_timer(restart_delay, false).timeout
+	restart_button.show()
 
 
 # Reloading Game creates a fresh ship, HUD, and asteroid spawn loop.

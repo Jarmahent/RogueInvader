@@ -9,6 +9,10 @@ radius = 12.0
 [sub_resource type="Gradient" id="Gradient_c3vuw"]
 colors = PackedColorArray(0.9705518, 0.61292017, 0.27122414, 1, 0.98039216, 0.039215688, 0.22352941, 1)
 
+[sub_resource type="Curve" id="Curve_explosion"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.50961536, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
 [node name="Ship" type="CharacterBody2D" unique_id=1510237601]
 script = ExtResource("1_l3rv8")
 bullet_scene = ExtResource("2_4cq66")
@@ -33,6 +37,21 @@ initial_velocity_max = 150.0
 scale_amount_min = 2.0
 scale_amount_max = 3.0
 color_ramp = SubResource("Gradient_c3vuw")
+
+[node name="Explosion" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 42
+one_shot = true
+explosiveness = 1.0
+spread = 180.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 50.0
+initial_velocity_max = 100.0
+scale_amount_max = 3.0
+scale_amount_curve = SubResource("Curve_explosion")
+split_scale = true
+scale_curve_x = null
+scale_curve_y = null
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1685383406]
 limit_smoothed = true

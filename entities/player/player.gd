@@ -39,6 +39,8 @@ var stamina: float
 # the ship and its children are ready.
 @onready var muzzle: Marker2D = $Muzzle
 @onready var thruster: CPUParticles2D = $Thruster
+@onready var explosion: CPUParticles2D = $Explosion
+@onready var camera: Camera2D = $Camera2D
 
 
 func _ready() -> void:
@@ -115,6 +117,8 @@ func _physics_process(delta: float) -> void:
 
 		if body is Node and body.is_in_group("asteroids"):
 			take_damage(body.get_impact_damage(velocity))
+			if health == 0:
+				return
 
 	# After the last dash movement, restore the velocity saved at takeoff.
 	if dash_time_left > 0.0:
@@ -173,8 +177,8 @@ func upgrade_stamina(amount: int) -> void:
 	stamina_changed.emit(stamina, max_stamina)
 
 
-# Ignore hits while protected or dead. Tell the HUD the new health before
-# removing the ship so it can show the restart button at zero health.
+# Ignore hits while protected or dead. The HUD starts its restart delay when
+# it receives the final health change.
 func take_damage(amount: int) -> void:
 	if health == 0 or damage_protection_remaining > 0.0:
 		return
@@ -183,4 +187,16 @@ func take_damage(amount: int) -> void:
 	health_changed.emit(health, max_health)
 
 	if health == 0:
-		queue_free()
+		_play_death_animation.call_deferred(camera.get_screen_center_position())
+
+
+func _play_death_animation(camera_position: Vector2) -> void:
+	# Keep the camera and particles alive after the ship is removed.
+	explosion.reparent(get_parent(), true)
+	camera.reparent(get_parent(), true)
+	# The visible camera can lag behind the ship while smoothing is enabled.
+	camera.position_smoothing_enabled = false
+	camera.global_position = camera_position
+	explosion.finished.connect(explosion.queue_free)
+	explosion.emitting = true
+	queue_free()
