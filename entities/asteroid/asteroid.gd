@@ -2,23 +2,14 @@ extends RigidBody2D
 # The physics engine moves and rotates this body. This script handles its
 # initial drift, screen wrapping, health, and contact damage.
 
-signal xp_awarded(amount: int)
-signal destroyed
-
-# _ready() recalculates max_health from size_multiplier for each asteroid.
-@export var xp_reward: int = 1
-@export var max_health: int = 30
 @export var min_drift_speed: float = 40.0
 @export var max_drift_speed: float = 300.0
 @export var size_multiplier: float = 2.0
 @export var damage_per_speed: float = 0.1
 @export var minimum_contact_damage: int = 5
-@export var offscreen_despawn_delay: float = 5.0
 @export var ship_position: Vector2
 
-var health: int
-var time_offscreen: float = 0.0
-
+@onready var enemy: Enemy = $Enemy
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var explosion: CPUParticles2D = $Explosion
 
@@ -35,11 +26,8 @@ func _ready() -> void:
 	$CollisionShape2D.shape = shape
 
 	# Larger asteroids start with more health, capped at 60.
-	max_health = clampi(int(round(30.0 * size_multiplier)), 1, 60)
-	health = max_health
-
-	health_bar.max_value = max_health
-	health_bar.value = health
+	enemy.set_max_health(clampi(int(round(30.0 * size_multiplier)), 1, 60))
+	enemy.destroyed.connect(_on_destroyed)
 
 	# Randomize both the initial direction and the initial speed.
 	var direction := (ship_position - global_position).normalized()
@@ -58,19 +46,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var screen_to_world := get_canvas_transform().affine_inverse()
-	var visible_rect: Rect2 = screen_to_world * get_viewport_rect()
-
-	var asteroid_radius := 30.0 * size_multiplier
-	var visibility_bound := visible_rect.grow(asteroid_radius)
-
-	if visibility_bound.has_point(global_position):
-		time_offscreen = 0.0
-	else:
-		time_offscreen += delta
-
-		if time_offscreen >= offscreen_despawn_delay:
-			queue_free()
+	enemy.update_offscreen_time(delta, 30.0 * size_multiplier)
 
 
 # Draw an irregular outline scaled to the same size as the collision circle.
@@ -94,22 +70,9 @@ func _draw() -> void:
 	draw_polyline(points, Color.WHITE, 2.0, true)
 
 
-# Update this asteroid's own health bar and remove it at zero health.
+# Bullets and impacts call the body; the shared component handles health.
 func take_damage(amount: int) -> void:
-	if health <= 0:
-		return
-
-	health = maxi(health - amount, 0)
-
-	health_bar.value = health
-
-	print("Asteroids health: ", health)
-
-	if health == 0:
-		destroyed.emit()
-		xp_awarded.emit(xp_reward)
-		_play_explosion.call_deferred()
-		queue_free()
+	enemy.take_damage(amount)
 
 
 # Measure how fast the bodies move relative to each other. Opposing drift
@@ -129,10 +92,14 @@ func _play_explosion() -> void:
 	explosion.emitting = true
 
 
+func _on_destroyed() -> void:
+	_play_explosion.call_deferred()
+
+
 # Apply contact damage to a character body that can take damage. The ship
 # also checks its slide collisions and uses a brief window to reject repeat hits.
 func _on_body_entered(body: Node) -> void:
 	if body is CharacterBody2D and body.has_method("take_damage"):
-		if not body.is_in_group("asteroids"):
+		if not body.is_in_group("asteroids") and not body.is_in_group("halons"):
 			take_damage(get_impact_damage(body.velocity))
 			body.take_damage(get_impact_damage(body.velocity))

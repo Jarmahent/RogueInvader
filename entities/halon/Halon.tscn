@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://x2tgm1onxmnm"]
+
+[ext_resource type="Script" uid="uid://br0cofftiwxkk" path="res://entities/halon/halon.gd" id="1_0rofg"]
+[ext_resource type="Script" path="res://entities/enemy/enemy.gd" id="2_enemy"]
+
+[sub_resource type="RectangleShape2D" id="BodyShape"]
+size = Vector2(40, 40)
+
+[sub_resource type="RectangleShape2D" id="AttackShape"]
+size = Vector2(50, 50)
+
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+bg_color = Color(0.6, 0, 0, 1)
+
+[node name="Halon" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_0rofg")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("BodyShape")
+
+[node name="AttackArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea"]
+shape = SubResource("AttackShape")
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+offset_left = -27.0
+offset_top = 28.0
+offset_right = 27.0
+offset_bottom = 32.0
+theme_override_styles/fill = SubResource("HealthFill")
+max_value = 30.0
+value = 30.0
+show_percentage = false
+
+[node name="Enemy" type="Node" parent="."]
+script = ExtResource("2_enemy")
+offscreen_despawn_delay = 15.0

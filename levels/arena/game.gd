@@ -11,6 +11,10 @@ signal xp_changed(current: int, target: int)
 @export var spawn_delay: float = 1.0
 @export var max_asteroids: int = 5
 @export var spawn_interval: float = 2.0
+@export var halon_scene: PackedScene
+@export var halon_spawn_delay: float = 4.0
+@export var halon_spawn_interval: float = 8.0
+@export var max_halons: int = 8
 
 var gold: int = 0
 var asteroids_destroyed: int = 0
@@ -27,6 +31,7 @@ var elapsed_time: float = 0.0
 # Passing false to both timers freezes their countdowns during pause.
 func _ready() -> void:
 	market.upgrade_requested.connect(_on_upgrade_requested)
+	_spawn_halons()
 	await get_tree().create_timer(spawn_delay, false).timeout
 	while is_inside_tree():
 		var ship := get_node_or_null("Ship")
@@ -122,10 +127,51 @@ func spawn_asteroid() -> void:
 	asteroid.add_to_group("asteroids")
 	asteroid.ship_position = ship.global_position
 
-	asteroid.xp_awarded.connect(_on_xp_awarded)
-	asteroid.destroyed.connect(_on_asteroid_destroyed)
+	asteroid.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
+	asteroid.get_node("Enemy").destroyed.connect(_on_asteroid_destroyed)
 
 	add_child(asteroid)
+
+
+func spawn_halon() -> void:
+	var ship := get_node_or_null("Ship")
+	if halon_scene == null or ship == null or ship.is_queued_for_deletion():
+		return
+
+	# Keep the whole 40-pixel body on screen and away from the ship.
+	var spawn_rect := get_camera_world_rect().grow(-40.0)
+	if spawn_rect.size.x <= 0.0 or spawn_rect.size.y <= 0.0:
+		return
+
+	for attempt in range(20):
+		var candidate := Vector2(
+				randf_range(spawn_rect.position.x, spawn_rect.end.x),
+				randf_range(spawn_rect.position.y, spawn_rect.end.y)
+		)
+		if candidate.distance_to(ship.global_position) < 200.0:
+			continue
+
+		var halon = halon_scene.instantiate()
+		halon.position = to_local(candidate)
+		halon.ship = ship
+		halon.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
+		add_child(halon)
+		return
+
+
+func _spawn_halons() -> void:
+	await get_tree().create_timer(halon_spawn_delay, false).timeout
+	while is_inside_tree():
+		var ship := get_node_or_null("Ship")
+		if ship == null or ship.is_queued_for_deletion():
+			return
+
+		if get_tree().get_nodes_in_group("halons").size() < max_halons:
+			spawn_halon()
+
+		# Scale both spawn intervals by the same difficulty multiplier.
+		var interval := halon_spawn_interval / float(get_difficulty()["rate"])
+		await get_tree().create_timer(interval, false).timeout
 
 
 func _open_market() -> void:

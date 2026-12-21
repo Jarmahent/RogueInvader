@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bs1mpv0g3vmgf" path="res://common/ui/hud/hud.gd" id="2_e2o6t"]
 [ext_resource type="PackedScene" uid="uid://dr2027bybf5vw" path="res://entities/asteroid/asteroid.tscn" id="3_feb5d"]
 [ext_resource type="PackedScene" uid="uid://42xecwcusspy" path="res://common/ui/pause_menu/pause_menu.tscn" id="4_7jktm"]
+[ext_resource type="PackedScene" uid="uid://x2tgm1onxmnm" path="res://entities/halon/Halon.tscn" id="4_gefrf"]
 [ext_resource type="PackedScene" uid="uid://d1fv67kii2k3h" path="res://common/ui/market/market.tscn" id="6_ryrav"]
 [ext_resource type="PackedScene" uid="uid://cls1y13npy4hq" path="res://common/backgrounds/starfield.tscn" id="7_0c5bo"]
 
@@ -14,6 +15,7 @@ bg_color = Color(0.6624897, 0.61281455, 0, 1)
 [node name="Game" type="Node2D" unique_id=1173610803]
 script = ExtResource("1_feb5d")
 asteroid_scene = ExtResource("3_feb5d")
+halon_scene = ExtResource("4_gefrf")
 
 [node name="Ship" parent="." unique_id=1510237601 instance=ExtResource("1_80nbo")]
 collision_mask = 2
