@@ -54,6 +54,9 @@ func _ready() -> void:
 	player_ship.dash_started.connect(sound_effects.play_dash)
 	player_ship.shot_fired.connect(sound_effects.play_player_shot)
 	player_ship.damage_received.connect(sound_effects.play_player_hit)
+	DebugSettings.changed.connect(_on_debug_setting_changed)
+	player_ship.set_debug_god_mode(DebugSettings.god_mode)
+	player_ship.set_debug_infinite_stamina(DebugSettings.infinite_stamina)
 	_spawn_halons()
 	_spawn_crees()
 	await get_tree().create_timer(spawn_delay, false).timeout
@@ -104,6 +107,34 @@ func get_camera_world_rect() -> Rect2:
 
 func get_ship() -> Node:
 	return world.get_node_or_null("Ship")
+
+
+func adjust_debug_stat(stat: String, direction: int) -> void:
+	if not DebugSettings.adjust_stats or direction not in [-1, 1]:
+		return
+	var ship = get_ship()
+	if ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
+		return
+	match stat:
+		"health":
+			ship.adjust_debug_health(direction * 10)
+		"projectile_speed":
+			ship.bullet_speed = maxf(ship.bullet_speed + direction * 100.0, 1.0)
+		"projectile_damage":
+			ship.bullet_damage = maxi(ship.bullet_damage + direction * 4, 1)
+		"stamina":
+			ship.adjust_debug_stamina(direction * 10.0)
+
+
+func _on_debug_setting_changed(option: String, enabled: bool) -> void:
+	var ship = get_ship()
+	if ship == null or ship.is_queued_for_deletion():
+		return
+	match option:
+		"god_mode":
+			ship.set_debug_god_mode(enabled)
+		"infinite_stamina":
+			ship.set_debug_infinite_stamina(enabled)
 
 
 func _setup_retro_world() -> void:
@@ -315,6 +346,14 @@ func _open_market() -> void:
 func _on_xp_awarded(amount: int) -> void:
 	var ship := get_ship()
 	if run_finished or ship == null or ship.is_queued_for_deletion():
+		return
+	if DebugSettings.level_on_kill:
+		total_xp_received += maxi(amount, 0)
+		player_level += 1
+		pending_upgrades += 1
+		xp_to_next_level += 5
+		xp_changed.emit(xp, xp_to_next_level)
+		_open_market.call_deferred()
 		return
 	xp += amount
 	total_xp_received += amount

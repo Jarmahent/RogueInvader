@@ -45,6 +45,12 @@ var health: int
 var fire_cooldown: float = 0.0
 var damage_protection_remaining = 0.0
 var stamina: float
+var god_mode_active: bool = false
+var infinite_stamina_active: bool = false
+var health_before_god: int = 0
+var max_health_before_god: int = 0
+var stamina_before_infinite: float = 0.0
+var max_stamina_before_infinite: float = 0.0
 
 # The Muzzle child marks where bullets appear. @onready resolves it when
 # the ship and its children are ready.
@@ -92,9 +98,10 @@ func _physics_process(delta: float) -> void:
 	if (
 			Input.is_action_just_pressed("dash")
 			and dash_time_left <= 0.0
-			and stamina >= dash_stamina_cost
+			and (infinite_stamina_active or stamina >= dash_stamina_cost)
 	):
-		stamina -= dash_stamina_cost
+		if not infinite_stamina_active:
+			stamina -= dash_stamina_cost
 		stamina_changed.emit(stamina, max_stamina)
 		dash_direction = Vector2.UP.rotated(global_rotation)
 		pre_dash_velocity = velocity
@@ -183,21 +190,85 @@ func shoot() -> void:
 
 
 func upgrade_health(amount: int) -> void:
+	if god_mode_active:
+		max_health_before_god += amount
+		health_before_god += amount
 	max_health += amount
 	health += amount
 	health_changed.emit(health, max_health)
 
 
 func upgrade_stamina(amount: int) -> void:
+	if infinite_stamina_active:
+		max_stamina_before_infinite += amount
+		stamina_before_infinite = max_stamina_before_infinite
 	max_stamina += amount
 	stamina = max_stamina
+	stamina_changed.emit(stamina, max_stamina)
+
+
+func set_debug_god_mode(enabled: bool) -> void:
+	if god_mode_active == enabled or health <= 0:
+		return
+	if enabled:
+		health_before_god = health
+		max_health_before_god = max_health
+		max_health = 999999
+		health = max_health
+	else:
+		max_health = max_health_before_god
+		health = clampi(health_before_god, 1, max_health)
+	god_mode_active = enabled
+	health_changed.emit(health, max_health)
+
+
+func set_debug_infinite_stamina(enabled: bool) -> void:
+	if infinite_stamina_active == enabled:
+		return
+	if enabled:
+		stamina_before_infinite = stamina
+		max_stamina_before_infinite = max_stamina
+		max_stamina = 999999.0
+		stamina = max_stamina
+	else:
+		max_stamina = max_stamina_before_infinite
+		stamina = clampf(stamina_before_infinite, 0.0, max_stamina)
+	infinite_stamina_active = enabled
+	stamina_changed.emit(stamina, max_stamina)
+
+
+func adjust_debug_health(amount: int) -> void:
+	var previous_max := max_health
+	max_health = maxi(max_health + amount, 1)
+	health = clampi(health + max_health - previous_max, 1, max_health)
+	if god_mode_active:
+		var previous_normal_max := max_health_before_god
+		max_health_before_god = maxi(max_health_before_god + amount, 1)
+		health_before_god = clampi(
+				health_before_god + max_health_before_god - previous_normal_max,
+				1, max_health_before_god
+		)
+	health_changed.emit(health, max_health)
+
+
+func adjust_debug_stamina(amount: float) -> void:
+	var previous_max := max_stamina
+	max_stamina = maxf(max_stamina + amount, 1.0)
+	stamina = clampf(stamina + max_stamina - previous_max, 0.0, max_stamina)
+	if infinite_stamina_active:
+		var previous_normal_max := max_stamina_before_infinite
+		max_stamina_before_infinite = maxf(max_stamina_before_infinite + amount, 1.0)
+		stamina_before_infinite = clampf(
+				stamina_before_infinite + max_stamina_before_infinite - previous_normal_max,
+				0.0, max_stamina_before_infinite
+		)
 	stamina_changed.emit(stamina, max_stamina)
 
 
 # Ignore hits while protected or dead. The HUD starts its restart delay when
 # it receives the final health change.
 func take_damage(amount: int) -> void:
-	if health == 0 or damage_protection_remaining > 0.0:
+	if god_mode_active or health == 0 or damage_protection_remaining > 0.0:
 		return
 	var previous_health := health
 	health = maxi(health - amount, 0)

@@ -5,6 +5,8 @@ extends CanvasLayer
 const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
 
 var market_open: bool = false
+var stat_labels: Dictionary = {}
+var stat_buttons: Array[Button] = []
 
 # Both button groups are children of the overlay. Showing one group can
 # therefore be done independently of the other.
@@ -16,7 +18,7 @@ var market_open: bool = false
 @onready var options_buttons: VBoxContainer = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons
 )
-@onready var stats_label: Label = (
+@onready var stats_container: VBoxContainer = (
 		$CenterContainerOverlay/MenuOverlay/StatsOverlay/Margin/Stats
 )
 @onready var controls: VBoxContainer = (
@@ -24,6 +26,9 @@ var market_open: bool = false
 )
 @onready var video_menu = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/VideoSettingsMenu
+)
+@onready var debug_menu = (
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/DebugSettingsMenu
 )
 
 
@@ -40,15 +45,17 @@ func _ready() -> void:
 	var controls_title := controls.get_node("ControlsLabel") as Label
 	pause_title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
 	controls_title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
+	_create_stat_rows()
+	DebugSettings.changed.connect(_on_debug_setting_changed)
 
 	# We dont need to show the exit to desktop button on the web
 	if OS.has_feature("web"):
-		$MenuOverlay/MainButtons/ExitToDesktop.hide()
-		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Gameplay.hide()
+		main_buttons.get_node("ExitToDesktop").hide()
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions.text = "Graphical Options"
 	else:
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions.disabled = false
 	video_menu.back_requested.connect(_on_video_back_requested)
+	debug_menu.back_requested.connect(_on_debug_back_requested)
 
 
 # Handle Escape after the UI has had a chance to use the event.
@@ -61,7 +68,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		# Escape goes back from Options. On the main screen or during play,
 		# it toggles pause.
-		if video_menu.visible and overlay.visible:
+		if debug_menu.visible and overlay.visible:
+			debug_menu.hide()
+			options_buttons.show()
+		elif video_menu.visible and overlay.visible:
 			video_menu.hide()
 			options_buttons.show()
 		elif options_buttons.visible and overlay.visible:
@@ -70,26 +80,59 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_paused(not get_tree().paused)
 
 
+func _create_stat_rows() -> void:
+	var title := Label.new()
+	title.text = "SHIP STATS"
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
+	stats_container.add_child(title)
+
+	for stat in ["health", "projectile_speed", "projectile_damage", "stamina"]:
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.custom_minimum_size.x = 215.0
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_font_size_override("font_size", 16)
+		row.add_child(label)
+		stat_labels[stat] = label
+		for direction in [-1, 1]:
+			var button := Button.new()
+			button.text = "−" if direction < 0 else "+"
+			button.tooltip_text = ("Decrease " if direction < 0 else "Increase ") + stat.replace("_", " ")
+			MENU_BUTTON_STYLE.apply_button(button, Vector2(34, 34))
+			button.add_theme_font_size_override("font_size", 20)
+			button.pressed.connect(_on_stat_adjusted.bind(stat, direction))
+			row.add_child(button)
+			stat_buttons.append(button)
+		stats_container.add_child(row)
+
+
 func _update_stats() -> void:
 	var game = get_parent()
 	var ship = game.get_ship()
+	var has_ship: bool = ship != null and not ship.is_queued_for_deletion()
+	for button in stat_buttons:
+		button.visible = DebugSettings.adjust_stats
+		button.disabled = not has_ship
 	if ship == null or ship.is_queued_for_deletion():
-		stats_label.text = ""
+		for label in stat_labels.values():
+			label.text = ""
 		return
 
-	stats_label.text = (
-			"SHIP STATS\n\n"
-			+ "Health: %d / %d\n"
-			+ "Projectile damage: %d\n"
-			+ "Projectile speed: +%d\n"
-			+ "Stamina: +%d"
-	) % [
-		ship.health,
-		ship.max_health,
-		ship.bullet_damage,
-		game.projectile_speed_upgrades,
-		game.stamina_upgrades,
-	]
+	stat_labels["health"].text = "Health: %d / %d" % [ship.health, ship.max_health]
+	stat_labels["projectile_speed"].text = "Projectile speed: %d" % int(ship.bullet_speed)
+	stat_labels["projectile_damage"].text = "Projectile damage: %d" % ship.bullet_damage
+	stat_labels["stamina"].text = "Stamina: %d / %d" % [int(ship.stamina), int(ship.max_stamina)]
+
+
+func _on_stat_adjusted(stat: String, direction: int) -> void:
+	get_parent().adjust_debug_stat(stat, direction)
+	_update_stats()
+
+
+func _on_debug_setting_changed(_option: String, _enabled: bool) -> void:
+	if overlay.visible:
+		_update_stats.call_deferred()
 
 
 # Pause the whole scene tree and keep the overlay visibility in sync.
@@ -109,6 +152,7 @@ func _show_main_menu() -> void:
 	controls.hide()
 	options_buttons.hide()
 	video_menu.hide()
+	debug_menu.hide()
 
 func _show_controls() -> void:
 	options_buttons.hide()
@@ -139,6 +183,15 @@ func _on_graphical_options_pressed() -> void:
 
 
 func _on_video_back_requested() -> void:
+	options_buttons.show()
+
+
+func _on_debug_pressed() -> void:
+	options_buttons.hide()
+	debug_menu.open()
+
+
+func _on_debug_back_requested() -> void:
 	options_buttons.show()
 
 

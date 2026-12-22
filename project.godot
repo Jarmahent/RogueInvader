@@ -19,6 +19,7 @@ config/icon="res://common/icons/icon.svg"
 [autoload]
 
 VideoSettings="*res://systems/video_settings.gd"
+DebugSettings="*res://systems/debug_settings.gd"
 
 [display]
 

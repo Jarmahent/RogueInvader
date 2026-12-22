@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://76pofo6f5rs1" path="res://common/ui/pause_menu/pause_menu.gd" id="1_hdmo1"]
 [ext_resource type="PackedScene" path="res://common/ui/video_settings/video_settings.tscn" id="2_video"]
+[ext_resource type="PackedScene" path="res://common/ui/debug_settings/debug_settings.tscn" id="3_debug"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_stats"]
 bg_color = Color(0.04, 0.04, 0.05, 0.96)
@@ -52,15 +53,9 @@ theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 18
 
-[node name="Stats" type="Label" parent="CenterContainerOverlay/MenuOverlay/StatsOverlay/Margin" unique_id=1471183000]
+[node name="Stats" type="VBoxContainer" parent="CenterContainerOverlay/MenuOverlay/StatsOverlay/Margin" unique_id=1471183000]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-theme_override_constants/line_spacing = 7
-text = "Stats:
-Health: 0
-Damage: 0
-Projectile Speed: +0
-Stamina: +0"
+theme_override_constants/separation = 8
 
 [node name="MenuOverlay" type="CenterContainer" parent="CenterContainerOverlay/MenuOverlay" unique_id=1910699683]
 layout_mode = 2
@@ -104,10 +99,9 @@ layout_mode = 2
 disabled = true
 text = "VIDEO"
 
-[node name="Gameplay" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons"]
+[node name="Debug" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons"]
 layout_mode = 2
-disabled = true
-text = "GAMEPLAY"
+text = "DEBUG SETTINGS"
 
 [node name="Audio" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=1269995130]
 layout_mode = 2
@@ -150,10 +144,14 @@ text = "BACK"
 [node name="VideoSettingsMenu" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" instance=ExtResource("2_video")]
 layout_mode = 2
 
+[node name="DebugSettingsMenu" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" instance=ExtResource("3_debug")]
+layout_mode = 2
+
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Options" to="." method="_on_options_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/ExitToDesktop" to="." method="_on_exit_to_desktop_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Controls" to="." method="_on_controls_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions" to="." method="_on_graphical_options_pressed"]
+[connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Debug" to="." method="_on_debug_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer/Back" to="." method="_on_back_pressed"]

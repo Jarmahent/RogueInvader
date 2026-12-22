@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://common/ui/video_settings/video_settings.tscn" id="2_video"]
 [ext_resource type="Script" path="res://common/ui/main_menu/menu_background.gd" id="3_background"]
 [ext_resource type="Script" path="res://common/ui/main_menu/menu_logo.gd" id="4_logo"]
+[ext_resource type="PackedScene" path="res://common/ui/debug_settings/debug_settings.tscn" id="5_debug"]
 
 [node name="MainMenu" type="Control" unique_id=318059171]
 layout_mode = 3
@@ -68,10 +69,9 @@ layout_mode = 2
 disabled = true
 text = "VIDEO"
 
-[node name="GameplayButton" type="Button" parent="MenuCenter/OptionsButtons"]
+[node name="DebugButton" type="Button" parent="MenuCenter/OptionsButtons"]
 layout_mode = 2
-disabled = true
-text = "GAMEPLAY"
+text = "DEBUG SETTINGS"
 
 [node name="AudioButton" type="Button" parent="MenuCenter/OptionsButtons" unique_id=1669322748]
 layout_mode = 2
@@ -83,6 +83,9 @@ layout_mode = 2
 text = "BACK"
 
 [node name="VideoSettingsMenu" parent="MenuCenter" instance=ExtResource("2_video")]
+layout_mode = 2
+
+[node name="DebugSettingsMenu" parent="MenuCenter" instance=ExtResource("5_debug")]
 layout_mode = 2
 
 [node name="VersionLabel" type="Label" parent="." unique_id=1107509517]
@@ -103,5 +106,6 @@ horizontal_alignment = 2
 [connection signal="pressed" from="MenuCenter/MainButtons/OptionsButton" to="." method="_on_options_button_pressed"]
 [connection signal="pressed" from="MenuCenter/MainButtons/ExitButton" to="." method="_on_exit_button_pressed"]
 [connection signal="pressed" from="MenuCenter/OptionsButtons/GraphicsButton" to="." method="_on_graphics_button_pressed"]
+[connection signal="pressed" from="MenuCenter/OptionsButtons/DebugButton" to="." method="_on_debug_button_pressed"]
 [connection signal="pressed" from="MenuCenter/OptionsButtons/AudioButton" to="." method="_on_audio_button_pressed"]
 [connection signal="pressed" from="MenuCenter/OptionsButtons/BackButton" to="." method="_on_back_button_pressed"]
