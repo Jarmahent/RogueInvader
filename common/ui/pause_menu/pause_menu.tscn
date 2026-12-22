@@ -26,7 +26,8 @@ layout_mode = 2
 text = "Stats:
 Health: 0
 Damage: 0
-Projectile Speed: 0"
+Projectile Speed: +0
+Stamina: +0"
 
 [node name="MenuOverlay" type="CenterContainer" parent="CenterContainerOverlay/MenuOverlay" unique_id=1910699683]
 layout_mode = 2

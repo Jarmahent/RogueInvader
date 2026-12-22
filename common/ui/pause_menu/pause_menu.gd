@@ -48,7 +48,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _update_stats() -> void:
-	var ship = get_parent().get_node_or_null("Ship")
+	var game = get_parent()
+	var ship = game.get_node_or_null("Ship")
 	if ship == null or ship.is_queued_for_deletion():
 		stats_label.text = ""
 		return
@@ -57,12 +58,14 @@ func _update_stats() -> void:
 			"SHIP STATS\n\n"
 			+ "Health: %d / %d\n"
 			+ "Projectile damage: %d\n"
-			+ "Projectile speed: %.0f px/s"
+			+ "Projectile speed: +%d\n"
+			+ "Stamina: +%d"
 	) % [
 		ship.health,
 		ship.max_health,
 		ship.bullet_damage,
-		ship.bullet_speed,
+		game.projectile_speed_upgrades,
+		game.stamina_upgrades,
 	]
 
 

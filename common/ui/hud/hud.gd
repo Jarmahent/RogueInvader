@@ -17,7 +17,9 @@ var low_health_time: float = 0.0
 @onready var ship = $"../Ship"
 @onready var health_label: Label = $InfoPanel/HealthLabel
 @onready var health_bar: ProgressBar = $InfoPanel/HealthBar
-@onready var restart_button: Button = $RestartCenter/RestartButton
+@onready var run_summary: HBoxContainer = $RestartCenter/RunSummary
+@onready var restart_button: Button = $RestartCenter/RunSummary/RestartButton
+@onready var stats_label: Label = $RestartCenter/RunSummary/StatsPanel/Margin/Stats/Values
 @onready var game = get_parent()
 @onready var xp_label: Label = $InfoPanel/XPLabel
 @onready var xp_bar: ProgressBar = $InfoPanel/XPBar
@@ -56,12 +58,16 @@ func _process(delta: float) -> void:
 		low_health_time = 0.0
 		damage_material.set_shader_parameter("danger_strength", 0.0)
 
-	var total_milliseconds := int(game.elapsed_time * 1000.0)
+	timer_label.text = _format_time(game.elapsed_time)
+
+
+func _format_time(time_seconds: float) -> String:
+	var total_milliseconds := int(time_seconds * 1000.0)
 	var minutes := floori(total_milliseconds / 60000.0)
 	var seconds := floori(total_milliseconds / 1000.0) % 60
 	var milliseconds := total_milliseconds % 1000
 
-	timer_label.text = "%02d:%02d.%03d" % [
+	return "%02d:%02d.%03d" % [
 		minutes,
 		seconds,
 		milliseconds,
@@ -97,13 +103,24 @@ func _on_health_changed(
 	if current_health == 0:
 		_show_restart_after_delay()
 	else:
-		restart_button.hide()
+		run_summary.hide()
 
 
 func _show_restart_after_delay() -> void:
 	# Freeze the delay along with the explosion when the game is paused.
 	await get_tree().create_timer(restart_delay, false).timeout
-	restart_button.show()
+	stats_label.text = (
+			"Gameplay time: %s\n"
+			+ "Damage dealt: %d\n"
+			+ "XP received: %d\n"
+			+ "Enemies killed: %d"
+	) % [
+		_format_time(game.elapsed_time),
+		game.total_damage_dealt,
+		game.total_xp_received,
+		game.total_enemies_killed,
+	]
+	run_summary.show()
 
 
 # Reloading Game creates a fresh ship, HUD, and asteroid spawn loop.

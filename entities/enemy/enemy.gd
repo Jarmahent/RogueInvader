@@ -4,6 +4,7 @@ extends Node
 
 signal xp_awarded(amount: int)
 signal destroyed
+signal damage_taken(amount: int)
 
 @export var max_health: int = 30
 @export var xp_reward: int = 1
@@ -31,8 +32,10 @@ func take_damage(amount: int) -> void:
 	if health <= 0 or amount <= 0:
 		return
 
+	var previous_health := health
 	health = maxi(health - amount, 0)
 	health_bar.value = health
+	damage_taken.emit(previous_health - health)
 
 	if health == 0:
 		destroyed.emit()

@@ -18,6 +18,18 @@ bg_color = Color(0.6624897, 0.61281455, 0, 1)
 resource_local_to_scene = true
 shader = ExtResource("8_damage")
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_stats"]
+bg_color = Color(0.035, 0.045, 0.07, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.5, 0.6, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Game" type="Node2D" unique_id=1173610803]
 script = ExtResource("1_feb5d")
 asteroid_scene = ExtResource("3_feb5d")
@@ -89,8 +101,39 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="RestartButton" type="Button" parent="HUD/RestartCenter" unique_id=1343866491]
+[node name="RunSummary" type="HBoxContainer" parent="HUD/RestartCenter"]
+visible = false
 layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="StatsPanel" type="PanelContainer" parent="HUD/RestartCenter/RunSummary"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_run_stats")
+
+[node name="Margin" type="MarginContainer" parent="HUD/RestartCenter/RunSummary/StatsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="Stats" type="VBoxContainer" parent="HUD/RestartCenter/RunSummary/StatsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HUD/RestartCenter/RunSummary/StatsPanel/Margin/Stats"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "RUN STATISTICS"
+
+[node name="Values" type="Label" parent="HUD/RestartCenter/RunSummary/StatsPanel/Margin/Stats"]
+layout_mode = 2
+theme_override_constants/line_spacing = 6
+text = "Gameplay time: 00:00.000\nDamage dealt: 0\nXP received: 0\nEnemies killed: 0"
+
+[node name="RestartButton" type="Button" parent="HUD/RestartCenter/RunSummary" unique_id=1343866491]
+layout_mode = 2
+size_flags_vertical = 4
 text = "RESTART"
 
 [node name="TimerLabel" type="Label" parent="HUD" unique_id=2115415426]

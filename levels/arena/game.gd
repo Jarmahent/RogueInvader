@@ -29,6 +29,12 @@ var player_level: int = 1
 var xp_to_next_level: int = 5
 var pending_upgrades: int = 0
 var elapsed_time: float = 0.0
+var total_damage_dealt: int = 0
+var total_xp_received: int = 0
+var total_enemies_killed: int = 0
+var run_finished: bool = false
+var projectile_speed_upgrades: int = 0
+var stamina_upgrades: int = 0
 
 @onready var market = $Market
 
@@ -37,6 +43,7 @@ var elapsed_time: float = 0.0
 # Passing false to both timers freezes their countdowns during pause.
 func _ready() -> void:
 	market.upgrade_requested.connect(_on_upgrade_requested)
+	$Ship.health_changed.connect(_on_player_health_changed)
 	_spawn_halons()
 	_spawn_crees()
 	await get_tree().create_timer(spawn_delay, false).timeout
@@ -62,6 +69,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if run_finished:
+		return
 	var ship := get_node_or_null("Ship")
 	if ship == null or ship.is_queued_for_deletion():
 		return
@@ -149,7 +158,7 @@ func _create_asteroid(
 	asteroid.add_to_group("asteroids")
 	asteroid.ship_position = ship_position
 
-	asteroid.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
+	_register_enemy(asteroid)
 	asteroid.get_node("Enemy").destroyed.connect(_on_asteroid_destroyed)
 	asteroid.split_requested.connect(_on_asteroid_split_requested)
 
@@ -210,7 +219,7 @@ func spawn_halon() -> void:
 		var halon = halon_scene.instantiate()
 		halon.position = to_local(candidate)
 		halon.ship = ship
-		halon.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
+		_register_enemy(halon)
 		add_child(halon)
 		return
 
@@ -240,7 +249,7 @@ func spawn_cree() -> void:
 	var cree = cree_scene.instantiate()
 	cree.position = to_local(spawn_position)
 	cree.ship = ship
-	cree.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
+	_register_enemy(cree)
 	add_child(cree)
 
 
@@ -258,8 +267,15 @@ func _spawn_crees() -> void:
 		await get_tree().create_timer(cree_spawn_interval, false).timeout
 
 
+func _register_enemy(body: Node) -> void:
+	var enemy: Enemy = body.get_node("Enemy")
+	enemy.damage_taken.connect(_on_enemy_damaged)
+	enemy.destroyed.connect(_on_enemy_destroyed)
+	enemy.xp_awarded.connect(_on_xp_awarded)
+
+
 func _open_market() -> void:
-	if pending_upgrades <= 0 or market.visible:
+	if run_finished or pending_upgrades <= 0 or market.visible:
 		return
 
 	var ship := get_node_or_null("Ship")
@@ -274,15 +290,17 @@ func _open_market() -> void:
 
 func _on_xp_awarded(amount: int) -> void:
 	var ship := get_node_or_null("Ship")
-	if ship == null or ship.is_queued_for_deletion():
+	if run_finished or ship == null or ship.is_queued_for_deletion():
 		return
 	xp += amount
+	total_xp_received += amount
 	xp_changed.emit(xp, xp_to_next_level)
 
 	if amount <= 0:
 		return
 
 	xp += amount
+	total_xp_received += amount
 
 	while xp >= xp_to_next_level:
 		xp -= xp_to_next_level
@@ -294,6 +312,21 @@ func _on_xp_awarded(amount: int) -> void:
 	xp_changed.emit(xp, xp_to_next_level)
 	if pending_upgrades > 0:
 		_open_market.call_deferred()
+
+
+func _on_player_health_changed(current_health: int, _maximum_health: int) -> void:
+	if current_health <= 0:
+		run_finished = true
+
+
+func _on_enemy_damaged(amount: int) -> void:
+	if not run_finished:
+		total_damage_dealt += amount
+
+
+func _on_enemy_destroyed() -> void:
+	if not run_finished:
+		total_enemies_killed += 1
 
 
 func _on_asteroid_destroyed() -> void:
@@ -315,8 +348,10 @@ func _on_upgrade_requested(upgrade_id: String) -> void:
 			ship.bullet_damage += 4
 		"speed":
 			ship.bullet_speed += 100
+			projectile_speed_upgrades += 1
 		"max_stamina":
 			ship.upgrade_stamina(10)
+			stamina_upgrades += 1
 		_:
 			return
 
