@@ -167,7 +167,7 @@ func shoot() -> void:
 	var bullet = bullet_scene.instantiate()
 	bullet.damage = bullet_damage
 
-	get_tree().current_scene.add_child(bullet)
+	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.global_rotation = global_rotation
 

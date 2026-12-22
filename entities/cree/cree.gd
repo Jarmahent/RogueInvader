@@ -114,7 +114,7 @@ func shoot() -> void:
 	bullet_shape.size = Vector2(6, 10)
 	bullet.get_node("CollisionShape2D").shape = bullet_shape
 	bullet.get_node("CollisionShape2D").position = Vector2.ZERO
-	get_tree().current_scene.add_child(bullet)
+	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.global_rotation = global_rotation
 	bullet.velocity = Vector2.UP.rotated(global_rotation) * bullet_speed

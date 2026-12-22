@@ -7,6 +7,7 @@ signal stage_completed(stage_number: int)
 signal xp_changed(current: int, target: int)
 
 const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
+const RETRO_VIEWPORT_SCRIPT = preload("res://levels/arena/retro_viewport.gd")
 
 # The Inspector supplies the asteroid scene and sets the timing and cap.
 @export var asteroid_scene: PackedScene
@@ -35,6 +36,7 @@ var total_enemies_killed: int = 0
 var run_finished: bool = false
 var projectile_speed_upgrades: int = 0
 var stamina_upgrades: int = 0
+var world: Node2D
 
 @onready var market = $Market
 
@@ -42,13 +44,16 @@ var stamina_upgrades: int = 0
 # Wait before the first spawn, then check at each spawn interval.
 # Passing false to both timers freezes their countdowns during pause.
 func _ready() -> void:
+	world = self
+	if not OS.has_feature("web"):
+		_setup_retro_world()
 	market.upgrade_requested.connect(_on_upgrade_requested)
-	$Ship.health_changed.connect(_on_player_health_changed)
+	get_ship().connect("health_changed", _on_player_health_changed)
 	_spawn_halons()
 	_spawn_crees()
 	await get_tree().create_timer(spawn_delay, false).timeout
 	while is_inside_tree():
-		var ship := get_node_or_null("Ship")
+		var ship := get_ship()
 		if ship == null or ship.is_queued_for_deletion():
 			return
 
@@ -71,7 +76,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if run_finished:
 		return
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if ship == null or ship.is_queued_for_deletion():
 		return
 	elapsed_time += delta
@@ -88,13 +93,26 @@ func get_difficulty() -> Dictionary:
 
 
 func get_camera_world_rect() -> Rect2:
-	var screen_to_world := get_canvas_transform().affine_inverse()
-	return screen_to_world * get_viewport_rect()
+	var screen_to_world := world.get_canvas_transform().affine_inverse()
+	return screen_to_world * world.get_viewport_rect()
+
+
+func get_ship() -> Node:
+	return world.get_node_or_null("Ship")
+
+
+func _setup_retro_world() -> void:
+	var render_container := RETRO_VIEWPORT_SCRIPT.new()
+	render_container.name = "RetroViewport"
+	add_child(render_container)
+	world = render_container.world
+	$Ship.reparent(world)
+	$Starfield.reparent(world)
 
 
 # Choose a point in the opposite screen quadrant based on the ship's position.
 func spawn_asteroid() -> void:
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if ship == null or ship.is_queued_for_deletion():
 		return
 
@@ -162,7 +180,7 @@ func _create_asteroid(
 	asteroid.get_node("Enemy").destroyed.connect(_on_asteroid_destroyed)
 	asteroid.split_requested.connect(_on_asteroid_split_requested)
 
-	add_child(asteroid)
+	world.add_child(asteroid)
 	if fragment_velocity != Vector2.ZERO:
 		asteroid.linear_velocity = fragment_velocity
 
@@ -199,7 +217,7 @@ func _spawn_asteroid_fragments(
 
 
 func spawn_halon() -> void:
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if halon_scene == null or ship == null or ship.is_queued_for_deletion():
 		return
 
@@ -220,14 +238,14 @@ func spawn_halon() -> void:
 		halon.position = to_local(candidate)
 		halon.ship = ship
 		_register_enemy(halon)
-		add_child(halon)
+		world.add_child(halon)
 		return
 
 
 func _spawn_halons() -> void:
 	await get_tree().create_timer(halon_spawn_delay, false).timeout
 	while is_inside_tree():
-		var ship := get_node_or_null("Ship")
+		var ship := get_ship()
 		if ship == null or ship.is_queued_for_deletion():
 			return
 
@@ -240,7 +258,7 @@ func _spawn_halons() -> void:
 
 
 func spawn_cree() -> void:
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if cree_scene == null or ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
 		return
 
@@ -250,14 +268,14 @@ func spawn_cree() -> void:
 	cree.position = to_local(spawn_position)
 	cree.ship = ship
 	_register_enemy(cree)
-	add_child(cree)
+	world.add_child(cree)
 
 
 func _spawn_crees() -> void:
 	# Gameplay timers stop while paused; the first-spawn delay is shorter for testing.
 	await get_tree().create_timer(cree_spawn_delay, false).timeout
 	while is_inside_tree():
-		var ship := get_node_or_null("Ship")
+		var ship := get_ship()
 		if ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
 			return
 
@@ -278,7 +296,7 @@ func _open_market() -> void:
 	if run_finished or pending_upgrades <= 0 or market.visible:
 		return
 
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if ship == null or ship.is_queued_for_deletion():
 		return
 
@@ -289,7 +307,7 @@ func _open_market() -> void:
 
 
 func _on_xp_awarded(amount: int) -> void:
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if run_finished or ship == null or ship.is_queued_for_deletion():
 		return
 	xp += amount
@@ -337,7 +355,7 @@ func _on_upgrade_requested(upgrade_id: String) -> void:
 	if pending_upgrades <= 0 or not market.visible:
 		return
 
-	var ship := get_node_or_null("Ship")
+	var ship := get_ship()
 	if ship == null or ship.is_queued_for_deletion():
 		return
 

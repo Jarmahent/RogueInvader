@@ -60,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _update_stats() -> void:
 	var game = get_parent()
-	var ship = game.get_node_or_null("Ship")
+	var ship = game.get_ship()
 	if ship == null or ship.is_queued_for_deletion():
 		stats_label.text = ""
 		return
