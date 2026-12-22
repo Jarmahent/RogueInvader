@@ -25,6 +25,7 @@ var low_health_time: float = 0.0
 @onready var xp_bar: ProgressBar = $InfoPanel/XPBar
 @onready var stamina_bar: ProgressBar = $InfoPanel/StaminaBar
 @onready var timer_label: Label = $TimerLabel
+@onready var fps_label: Label = $FPSLabel
 @onready var damage_material: ShaderMaterial = $DamageOverlay.material
 
 
@@ -42,6 +43,9 @@ func _ready() -> void:
 	_on_stamina_changed(ship.stamina, ship.max_stamina)
 	game.xp_changed.connect(_on_xp_changed)
 	_on_xp_changed(game.xp, game.xp_to_next_level)
+	if not OS.has_feature("web"):
+		VideoSettings.settings_applied.connect(_update_fps_visibility)
+		_update_fps_visibility()
 
 
 func _process(delta: float) -> void:
@@ -59,6 +63,14 @@ func _process(delta: float) -> void:
 		damage_material.set_shader_parameter("danger_strength", 0.0)
 
 	timer_label.text = _format_time(game.elapsed_time)
+	if fps_label.visible:
+		fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+
+
+func _update_fps_visibility() -> void:
+	fps_label.visible = VideoSettings.applied["show_fps"]
+	if fps_label.visible:
+		fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
 
 
 func _format_time(time_seconds: float) -> String:

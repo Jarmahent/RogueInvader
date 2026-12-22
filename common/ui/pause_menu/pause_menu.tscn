@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://42xecwcusspy"]
 
 [ext_resource type="Script" uid="uid://76pofo6f5rs1" path="res://common/ui/pause_menu/pause_menu.gd" id="1_hdmo1"]
+[ext_resource type="PackedScene" path="res://common/ui/video_settings/video_settings.tscn" id="2_video"]
 
 [node name="PauseMenu" type="CanvasLayer" unique_id=1980709244]
 process_mode = 3
@@ -57,7 +58,12 @@ layout_mode = 2
 [node name="GraphicalOptions" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=777964064]
 layout_mode = 2
 disabled = true
-text = "Graphical Options"
+text = "Video"
+
+[node name="Gameplay" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons"]
+layout_mode = 2
+disabled = true
+text = "Gameplay"
 
 [node name="Audio" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=1269995130]
 layout_mode = 2
@@ -91,9 +97,13 @@ text = "Dash: Spacebar"
 layout_mode = 2
 text = "Back"
 
+[node name="VideoSettingsMenu" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" instance=ExtResource("2_video")]
+layout_mode = 2
+
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Options" to="." method="_on_options_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/ExitToDesktop" to="." method="_on_exit_to_desktop_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Controls" to="." method="_on_controls_pressed"]
+[connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions" to="." method="_on_graphical_options_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer/Back" to="." method="_on_back_pressed"]

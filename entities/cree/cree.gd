@@ -132,6 +132,8 @@ func _end_burst() -> void:
 func _on_destroyed() -> void:
 	# Defer adding the effect because damage can arrive during physics callbacks.
 	var effect := explosion.duplicate() as CPUParticles2D
+	if explosion.has_meta("video_base_amount"):
+		effect.set_meta("video_base_amount", explosion.get_meta("video_base_amount"))
 	effect.position = get_parent().to_local(global_position)
 	effect.finished.connect(effect.queue_free)
 	get_parent().add_child.call_deferred(effect)

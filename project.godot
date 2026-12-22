@@ -16,6 +16,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
 config/icon="res://common/icons/icon.svg"
 
+[autoload]
+
+VideoSettings="*res://systems/video_settings.gd"
+
 [display]
 
 window/stretch/aspect="expand"

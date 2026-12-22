@@ -19,6 +19,9 @@ var market_open: bool = false
 @onready var controls: VBoxContainer = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer
 )
+@onready var video_menu = (
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/VideoSettingsMenu
+)
 
 
 # Start with the overlay hidden and the main buttons ready to show.
@@ -29,6 +32,11 @@ func _ready() -> void:
 	# We dont need to show the exit to desktop button on the web
 	if OS.has_feature("web"):
 		$MenuOverlay/MainButtons/ExitToDesktop.hide()
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Gameplay.hide()
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions.text = "Graphical Options"
+	else:
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions.disabled = false
+	video_menu.back_requested.connect(_on_video_back_requested)
 
 
 # Handle Escape after the UI has had a chance to use the event.
@@ -41,7 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		# Escape goes back from Options. On the main screen or during play,
 		# it toggles pause.
-		if options_buttons.visible and overlay.visible:
+		if video_menu.visible and overlay.visible:
+			video_menu.hide()
+			options_buttons.show()
+		elif options_buttons.visible and overlay.visible:
 			_show_main_menu()
 		else:
 			_set_paused(not get_tree().paused)
@@ -84,6 +95,7 @@ func _show_main_menu() -> void:
 	main_buttons.show()
 	controls.hide()
 	options_buttons.hide()
+	video_menu.hide()
 
 func _show_controls() -> void:
 	options_buttons.hide()
@@ -106,6 +118,16 @@ func _on_back_pressed() -> void:
 
 func _on_controls_pressed() -> void:
 	_show_controls()
+
+
+func _on_graphical_options_pressed() -> void:
+	options_buttons.hide()
+	video_menu.open()
+
+
+func _on_video_back_requested() -> void:
+	options_buttons.show()
+
 
 func _on_exit_to_desktop_pressed() -> void:
 	get_tree().quit()

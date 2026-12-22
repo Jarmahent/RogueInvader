@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bgbshk1vxjw7u"]
 
 [ext_resource type="Script" uid="uid://c1l4cmgo6qx55" path="res://common/ui/main_menu/main_menu.gd" id="1_06t4h"]
+[ext_resource type="PackedScene" path="res://common/ui/video_settings/video_settings.tscn" id="2_video"]
 
 [node name="MainMenu" type="Control" unique_id=318059171]
 layout_mode = 3
@@ -41,7 +42,12 @@ layout_mode = 2
 [node name="GraphicsButton" type="Button" parent="MenuCenter/OptionsButtons" unique_id=2011096858]
 layout_mode = 2
 disabled = true
-text = "Graphical Options"
+text = "Video"
+
+[node name="GameplayButton" type="Button" parent="MenuCenter/OptionsButtons"]
+layout_mode = 2
+disabled = true
+text = "Gameplay"
 
 [node name="AudioButton" type="Button" parent="MenuCenter/OptionsButtons" unique_id=1669322748]
 layout_mode = 2
@@ -51,6 +57,9 @@ text = "Audio"
 [node name="BackButton" type="Button" parent="MenuCenter/OptionsButtons" unique_id=454305066]
 layout_mode = 2
 text = "Back"
+
+[node name="VideoSettingsMenu" parent="MenuCenter" instance=ExtResource("2_video")]
+layout_mode = 2
 
 [node name="VersionLabel" type="Label" parent="." unique_id=1107509517]
 layout_mode = 1

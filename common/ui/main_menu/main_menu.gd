@@ -2,6 +2,7 @@ extends Control
 
 @onready var main_buttons: VBoxContainer = $MenuCenter/MainButtons
 @onready var options_buttons: VBoxContainer = $MenuCenter/OptionsButtons
+@onready var video_menu = $MenuCenter/VideoSettingsMenu
 
 
 # Called when the node enters the scene tree for the first time.
@@ -11,6 +12,11 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		$MenuCenter/MainButtons/ExitButton.hide()
+		$MenuCenter/OptionsButtons/GameplayButton.hide()
+		$MenuCenter/OptionsButtons/GraphicsButton.text = "Graphical Options"
+	else:
+		$MenuCenter/OptionsButtons/GraphicsButton.disabled = false
+	video_menu.back_requested.connect(_on_video_back_requested)
 
 
 func _on_start_button_pressed() -> void:
@@ -32,7 +38,12 @@ func _on_back_button_pressed() -> void:
 
 
 func _on_graphics_button_pressed() -> void:
-	pass # Replace with function body.
+	options_buttons.hide()
+	video_menu.open()
+
+
+func _on_video_back_requested() -> void:
+	options_buttons.show()
 
 
 func _on_audio_button_pressed() -> void:
