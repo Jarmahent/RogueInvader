@@ -2,11 +2,14 @@ extends CanvasLayer
 # The scene sets this layer's process mode to Always so its input and buttons
 # keep working while the rest of the game is paused.
 
+const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
+
 var market_open: bool = false
 
 # Both button groups are children of the overlay. Showing one group can
 # therefore be done independently of the other.
 @onready var overlay: CenterContainer = $CenterContainerOverlay
+@onready var dimmer: ColorRect = $Dimmer
 @onready var main_buttons: VBoxContainer = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons
 )
@@ -14,7 +17,7 @@ var market_open: bool = false
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons
 )
 @onready var stats_label: Label = (
-		$CenterContainerOverlay/MenuOverlay/StatsOverlay/Stats
+		$CenterContainerOverlay/MenuOverlay/StatsOverlay/Margin/Stats
 )
 @onready var controls: VBoxContainer = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer
@@ -27,7 +30,16 @@ var market_open: bool = false
 # Start with the overlay hidden and the main buttons ready to show.
 func _ready() -> void:
 	overlay.hide()
+	dimmer.hide()
 	_show_main_menu()
+	MENU_BUTTON_STYLE.apply_group(main_buttons, Vector2(300, 60))
+	MENU_BUTTON_STYLE.apply_group(options_buttons, Vector2(300, 54))
+	MENU_BUTTON_STYLE.apply_button(controls.get_node("Back") as Button, Vector2(300, 54))
+	MENU_BUTTON_STYLE.apply_group(video_menu, Vector2(300, 44))
+	var pause_title := main_buttons.get_node("Title") as Label
+	var controls_title := controls.get_node("ControlsLabel") as Label
+	pause_title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
+	controls_title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
 
 	# We dont need to show the exit to desktop button on the web
 	if OS.has_feature("web"):
@@ -88,6 +100,7 @@ func _set_paused(paused: bool) -> void:
 
 	get_tree().paused = paused
 	overlay.visible = paused
+	dimmer.visible = paused
 	_show_main_menu()
 
 

@@ -1,0 +1,47 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://common/audio/sound_effects.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://entities/player/sounds/dash.wav" id="2_dash"]
+[ext_resource type="AudioStream" path="res://entities/player/sounds/laserShoot.wav" id="3_player_shot"]
+[ext_resource type="AudioStream" path="res://entities/cree/sounds/enemylasterShoot.wav" id="4_enemy_shot"]
+[ext_resource type="AudioStream" path="res://entities/player/sounds/hitHurt.wav" id="5_hit"]
+[ext_resource type="AudioStream" path="res://common/audio/sounds/explosion.wav" id="6_explosion"]
+[ext_resource type="AudioStream" path="res://common/audio/sounds/special-upgrade.wav" id="7_upgrade"]
+[ext_resource type="AudioStream" path="res://common/audio/sounds/health-pickup.wav" id="8_health"]
+
+[node name="SoundEffects" type="Node"]
+script = ExtResource("1_script")
+
+[node name="Dash" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_dash")
+volume_db = -8.0
+max_polyphony = 2
+
+[node name="PlayerShot" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_player_shot")
+volume_db = -10.0
+max_polyphony = 4
+
+[node name="EnemyShot" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_enemy_shot")
+volume_db = -12.0
+max_polyphony = 4
+
+[node name="PlayerHit" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_hit")
+volume_db = -8.0
+max_polyphony = 2
+
+[node name="Explosion" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_explosion")
+volume_db = -10.0
+max_polyphony = 4
+
+[node name="Upgrade" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("7_upgrade")
+volume_db = -10.0
+
+[node name="HealthPickup" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8_health")
+volume_db = -8.0

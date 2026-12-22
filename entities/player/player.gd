@@ -4,6 +4,9 @@ extends CharacterBody2D
 
 signal health_changed(current_health: int, maximum_health: int)
 signal stamina_changed(current_stamina: float, max_stamina: float)
+signal dash_started
+signal shot_fired
+signal damage_received
 
 # Exported settings can be tuned in the Inspector. Speed is in pixels per
 # second and acceleration is in pixels per second squared.
@@ -92,7 +95,7 @@ func _physics_process(delta: float) -> void:
 			and stamina >= dash_stamina_cost
 	):
 		stamina -= dash_stamina_cost
-		stamina_changed.emit(stamina)
+		stamina_changed.emit(stamina, max_stamina)
 		dash_direction = Vector2.UP.rotated(global_rotation)
 		pre_dash_velocity = velocity
 
@@ -100,6 +103,7 @@ func _physics_process(delta: float) -> void:
 			pre_dash_velocity = Vector2.ZERO
 
 		dash_time_left = dash_duration
+		dash_started.emit()
 
 	var is_thrusting := dash_time_left <= 0.0 and Input.is_action_pressed("thrust")
 	thruster.emitting = is_thrusting
@@ -175,6 +179,7 @@ func shoot() -> void:
 
 	# The shot inherits the ship's drift as well as its own forward speed.
 	bullet.velocity = velocity + forward * bullet_speed
+	shot_fired.emit()
 
 
 func upgrade_health(amount: int) -> void:
@@ -194,8 +199,11 @@ func upgrade_stamina(amount: int) -> void:
 func take_damage(amount: int) -> void:
 	if health == 0 or damage_protection_remaining > 0.0:
 		return
+	var previous_health := health
 	health = maxi(health - amount, 0)
 	damage_protection_remaining = damage_protection_duration
+	if health < previous_health:
+		damage_received.emit()
 	health_changed.emit(health, max_health)
 
 	if health == 0:

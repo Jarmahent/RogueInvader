@@ -1,6 +1,8 @@
 extends CharacterBody2D
 ## Keeps its distance from the ship and fires bursts when aimed at it.
 
+signal shot_fired
+
 @export var ship: Node2D
 @export var bullet_scene: PackedScene
 @export var move_speed: float = 180.0
@@ -118,6 +120,7 @@ func shoot() -> void:
 	bullet.global_position = muzzle.global_position
 	bullet.global_rotation = global_rotation
 	bullet.velocity = Vector2.UP.rotated(global_rotation) * bullet_speed
+	shot_fired.emit()
 
 
 func take_damage(amount: int) -> void:

@@ -39,6 +39,7 @@ var stamina_upgrades: int = 0
 var world: Node2D
 
 @onready var market = $Market
+@onready var sound_effects = $SoundEffects
 
 
 # Wait before the first spawn, then check at each spawn interval.
@@ -48,7 +49,11 @@ func _ready() -> void:
 	if not OS.has_feature("web"):
 		_setup_retro_world()
 	market.upgrade_requested.connect(_on_upgrade_requested)
-	get_ship().connect("health_changed", _on_player_health_changed)
+	var player_ship = get_ship()
+	player_ship.health_changed.connect(_on_player_health_changed)
+	player_ship.dash_started.connect(sound_effects.play_dash)
+	player_ship.shot_fired.connect(sound_effects.play_player_shot)
+	player_ship.damage_received.connect(sound_effects.play_player_hit)
 	_spawn_halons()
 	_spawn_crees()
 	await get_tree().create_timer(spawn_delay, false).timeout
@@ -267,6 +272,7 @@ func spawn_cree() -> void:
 	var cree = cree_scene.instantiate()
 	cree.position = to_local(spawn_position)
 	cree.ship = ship
+	cree.shot_fired.connect(sound_effects.play_enemy_shot)
 	_register_enemy(cree)
 	world.add_child(cree)
 
@@ -335,6 +341,7 @@ func _on_xp_awarded(amount: int) -> void:
 func _on_player_health_changed(current_health: int, _maximum_health: int) -> void:
 	if current_health <= 0:
 		run_finished = true
+		sound_effects.play_explosion()
 
 
 func _on_enemy_damaged(amount: int) -> void:
@@ -343,6 +350,7 @@ func _on_enemy_damaged(amount: int) -> void:
 
 
 func _on_enemy_destroyed() -> void:
+	sound_effects.play_explosion()
 	if not run_finished:
 		total_enemies_killed += 1
 
@@ -373,6 +381,7 @@ func _on_upgrade_requested(upgrade_id: String) -> void:
 		_:
 			return
 
+	sound_effects.play_upgrade()
 	pending_upgrades -= 1
 	market.hide()
 

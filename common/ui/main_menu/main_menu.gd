@@ -1,5 +1,7 @@
 extends Control
 
+const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
+
 @onready var main_buttons: VBoxContainer = $MenuCenter/MainButtons
 @onready var options_buttons: VBoxContainer = $MenuCenter/OptionsButtons
 @onready var video_menu = $MenuCenter/VideoSettingsMenu
@@ -9,6 +11,8 @@ extends Control
 func _ready() -> void:
 	main_buttons.show()
 	options_buttons.hide()
+	MENU_BUTTON_STYLE.apply_group(main_buttons, Vector2(340, 70))
+	MENU_BUTTON_STYLE.apply_group(options_buttons, Vector2(300, 56))
 
 	if OS.has_feature("web"):
 		$MenuCenter/MainButtons/ExitButton.hide()

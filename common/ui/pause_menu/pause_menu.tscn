@@ -3,10 +3,31 @@
 [ext_resource type="Script" uid="uid://76pofo6f5rs1" path="res://common/ui/pause_menu/pause_menu.gd" id="1_hdmo1"]
 [ext_resource type="PackedScene" path="res://common/ui/video_settings/video_settings.tscn" id="2_video"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_stats"]
+bg_color = Color(0.04, 0.04, 0.05, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.83, 0.83, 0.85, 1)
+shadow_color = Color(0.8, 0, 0.02, 0.85)
+shadow_size = 2
+shadow_offset = Vector2(4, 4)
+
 [node name="PauseMenu" type="CanvasLayer" unique_id=1980709244]
 process_mode = 3
 layer = 10
 script = ExtResource("1_hdmo1")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.72)
 
 [node name="CenterContainerOverlay" type="CenterContainer" parent="." unique_id=1755287889]
 anchors_preset = 15
@@ -17,13 +38,24 @@ grow_vertical = 2
 
 [node name="MenuOverlay" type="HBoxContainer" parent="CenterContainerOverlay" unique_id=1329650117]
 layout_mode = 2
-theme_override_constants/separation = 65
+theme_override_constants/separation = 36
 
-[node name="StatsOverlay" type="VBoxContainer" parent="CenterContainerOverlay/MenuOverlay" unique_id=1659131852]
+[node name="StatsOverlay" type="PanelContainer" parent="CenterContainerOverlay/MenuOverlay" unique_id=1659131852]
 layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_stats")
 
-[node name="Stats" type="Label" parent="CenterContainerOverlay/MenuOverlay/StatsOverlay" unique_id=1471183000]
+[node name="Margin" type="MarginContainer" parent="CenterContainerOverlay/MenuOverlay/StatsOverlay"]
 layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="Stats" type="Label" parent="CenterContainerOverlay/MenuOverlay/StatsOverlay/Margin" unique_id=1471183000]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_constants/line_spacing = 7
 text = "Stats:
 Health: 0
 Damage: 0
@@ -38,64 +70,82 @@ layout_mode = 2
 
 [node name="MainButtons" type="VBoxContainer" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" unique_id=654421116]
 layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.85, 0, 0.02, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 38
+text = "PAUSED"
+horizontal_alignment = 1
 
 [node name="Resume" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons" unique_id=53206250]
 layout_mode = 2
-text = "Resume"
+text = "RESUME"
 
 [node name="Options" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons" unique_id=1181177665]
 layout_mode = 2
-text = "Options"
+text = "OPTIONS"
 
 [node name="ExitToDesktop" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons" unique_id=1585643448]
 layout_mode = 2
-text = "Exit to Desktop"
+text = "EXIT TO DESKTOP"
 
 [node name="OptionsButtons" type="VBoxContainer" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" unique_id=2093788391]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="GraphicalOptions" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=777964064]
 layout_mode = 2
 disabled = true
-text = "Video"
+text = "VIDEO"
 
 [node name="Gameplay" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons"]
 layout_mode = 2
 disabled = true
-text = "Gameplay"
+text = "GAMEPLAY"
 
 [node name="Audio" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=1269995130]
 layout_mode = 2
 disabled = true
-text = "Audio"
+text = "AUDIO"
 
 [node name="Controls" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=2118563229]
 layout_mode = 2
-text = "Controls"
+text = "CONTROLS"
 
 [node name="Back" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=508096457]
 layout_mode = 2
-text = "Back"
+text = "BACK"
 
 [node name="ControlsContainer" type="VBoxContainer" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" unique_id=973949227]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 16
 
 [node name="ControlsLabel" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=1871266464]
 layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "CONTROLS"
+horizontal_alignment = 1
 
 [node name="Shoot" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=1000595568]
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "Shoot: Mouse 1 ( Left click )"
 
 [node name="Dash" type="Label" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=951357200]
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "Dash: Spacebar"
 
 [node name="Back" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer" unique_id=1470106658]
 layout_mode = 2
-text = "Back"
+text = "BACK"
 
 [node name="VideoSettingsMenu" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" instance=ExtResource("2_video")]
 layout_mode = 2

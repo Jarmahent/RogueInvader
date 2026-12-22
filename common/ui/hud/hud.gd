@@ -7,6 +7,7 @@ const DAMAGE_FLASH_DURATION: float = 0.3
 const DAMAGE_FLASH_STRENGTH: float = 0.14
 const LOW_HEALTH_THRESHOLD: float = 0.1
 const LOW_HEALTH_PULSE_PERIOD: float = 3.0
+const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
 
 var last_health: int = -1
 var flash_time_left: float = 0.0
@@ -36,6 +37,7 @@ func _ready() -> void:
 	damage_material.set_shader_parameter("danger_strength", 0.0)
 	ship.health_changed.connect(_on_health_changed)
 	_on_health_changed(ship.health, ship.max_health)
+	MENU_BUTTON_STYLE.apply_button(restart_button, Vector2(240, 70))
 	restart_button.pressed.connect(_on_restart_pressed)
 
 	ship.stamina_changed.connect(_on_stamina_changed)
