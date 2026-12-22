@@ -54,10 +54,17 @@ var stamina_before_infinite: float = 0.0
 var max_stamina_before_infinite: float = 0.0
 var temporary_weapon: String = "normal"
 var weapon_time_left: float = 0.0
+var mobile_controls_enabled: bool = false
+var mobile_touch_index: int = -1
+var mobile_touch_start_position := Vector2.ZERO
+var mobile_touch_moved: bool = false
+var default_camera_zoom := Vector2.ONE
 
 const EXPLOSIVE_FIRE_INTERVAL := 0.42
 const POISON_FIRE_INTERVAL := 0.8
 const SHOTGUN_FIRE_INTERVAL := 0.14
+const MOBILE_TAP_DRAG_THRESHOLD := 18.0
+const MOBILE_CAMERA_ZOOM_MULTIPLIER := 1.5
 
 # The Muzzle child marks where bullets appear. @onready resolves it when
 # the ship and its children are ready.
@@ -76,6 +83,61 @@ func _ready() -> void:
 
 	# Start in the middle of the game window.
 	position = Vector2.ZERO
+	default_camera_zoom = camera.zoom
+
+
+func set_mobile_controls_enabled(enabled: bool) -> void:
+	mobile_controls_enabled = enabled
+	mobile_touch_index = -1
+	mobile_touch_moved = false
+	if is_node_ready():
+		var zoom_multiplier := MOBILE_CAMERA_ZOOM_MULTIPLIER if enabled else 1.0
+		camera.zoom = default_camera_zoom * zoom_multiplier
+
+
+func _input(event: InputEvent) -> void:
+	if not mobile_controls_enabled or health <= 0:
+		return
+	if get_tree().paused:
+		mobile_touch_index = -1
+		mobile_touch_moved = false
+		return
+
+	if event is InputEventScreenTouch:
+		_handle_mobile_touch(event as InputEventScreenTouch)
+	elif event is InputEventScreenDrag:
+		_handle_mobile_drag(event as InputEventScreenDrag)
+
+
+func _handle_mobile_touch(touch: InputEventScreenTouch) -> void:
+	if touch.pressed:
+		if mobile_touch_index != -1:
+			return
+		mobile_touch_index = touch.index
+		mobile_touch_start_position = touch.position
+		mobile_touch_moved = false
+		return
+
+	if touch.index != mobile_touch_index:
+		return
+	if not touch.canceled and not mobile_touch_moved:
+		_start_dash()
+	mobile_touch_index = -1
+	mobile_touch_moved = false
+
+
+func _handle_mobile_drag(drag: InputEventScreenDrag) -> void:
+	if drag.index != mobile_touch_index:
+		return
+	if (
+			not mobile_touch_moved
+			and drag.position.distance_to(mobile_touch_start_position)
+			>= MOBILE_TAP_DRAG_THRESHOLD
+	):
+		mobile_touch_moved = true
+
+	var viewport_width := maxf(get_viewport_rect().size.x, 1.0)
+	global_rotation += drag.relative.x * TAU / viewport_width
 
 
 # delta is the time in seconds for one physics tick.
@@ -99,33 +161,24 @@ func _physics_process(delta: float) -> void:
 			0.0
 	)
 
-	# Subtract the ship position to get a direction in world space.
-	var mouse_direction := get_global_mouse_position() - global_position
+	if not mobile_controls_enabled:
+		# Subtract the ship position to get a direction in world space.
+		var mouse_direction := get_global_mouse_position() - global_position
 
-	# Keep the last aim when the cursor is on top of the ship. Add 90 degrees
-	# because an angle of zero points right while the drawn nose points up.
-	if mouse_direction.length_squared() > 0.001:
-		global_rotation = mouse_direction.angle() + PI / 2.0
+		# Keep the last aim when the cursor is on top of the ship. Add 90 degrees
+		# because an angle of zero points right while the drawn nose points up.
+		if mouse_direction.length_squared() > 0.001:
+			global_rotation = mouse_direction.angle() + PI / 2.0
 
 	# A fresh press starts one dash and locks its direction for the burst.
-	if (
-			Input.is_action_just_pressed("dash")
+	if Input.is_action_just_pressed("dash"):
+		_start_dash()
+
+	var is_thrusting := (
+			not mobile_controls_enabled
 			and dash_time_left <= 0.0
-			and (infinite_stamina_active or stamina >= dash_stamina_cost)
-	):
-		if not infinite_stamina_active:
-			stamina -= dash_stamina_cost
-		stamina_changed.emit(stamina, max_stamina)
-		dash_direction = Vector2.UP.rotated(global_rotation)
-		pre_dash_velocity = velocity
-
-		if pre_dash_velocity.dot(dash_direction) < 0.0:
-			pre_dash_velocity = Vector2.ZERO
-
-		dash_time_left = dash_duration
-		dash_started.emit()
-
-	var is_thrusting := dash_time_left <= 0.0 and Input.is_action_pressed("thrust")
+			and Input.is_action_pressed("thrust")
+	)
 	thruster.emitting = is_thrusting
 
 	# Add a boost that fades linearly as the timer runs down. The ordinary
@@ -161,9 +214,32 @@ func _physics_process(delta: float) -> void:
 	# Holding fire repeats shots at the configured interval.
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
 
-	if Input.is_action_pressed("fire") and fire_cooldown <= 0.0:
+	if (
+			(mobile_controls_enabled or Input.is_action_pressed("fire"))
+			and fire_cooldown <= 0.0
+	):
 		shoot()
 		fire_cooldown = _get_current_fire_interval()
+
+
+func _start_dash() -> void:
+	if (
+			health <= 0
+			or dash_time_left > 0.0
+			or (not infinite_stamina_active and stamina < dash_stamina_cost)
+	):
+		return
+	if not infinite_stamina_active:
+		stamina -= dash_stamina_cost
+	stamina_changed.emit(stamina, max_stamina)
+	dash_direction = Vector2.UP.rotated(global_rotation)
+	pre_dash_velocity = velocity
+
+	if pre_dash_velocity.dot(dash_direction) < 0.0:
+		pre_dash_velocity = Vector2.ZERO
+
+	dash_time_left = dash_duration
+	dash_started.emit()
 
 
 # Draw the triangle in local coordinates. Negative Y is the ship's nose.

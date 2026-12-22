@@ -174,6 +174,13 @@ func _on_back_pressed() -> void:
 	_show_main_menu()
 
 func _on_controls_pressed() -> void:
+	var ship = get_parent().get_ship()
+	if ship != null and ship.mobile_controls_enabled:
+		controls.get_node("Shoot").text = "Drag left or right: rotate"
+		controls.get_node("Dash").text = "Tap: dash | Fire: automatic"
+	else:
+		controls.get_node("Shoot").text = "Shoot: Mouse 1 ( Left click )"
+		controls.get_node("Dash").text = "Dash: Spacebar"
 	_show_controls()
 
 

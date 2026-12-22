@@ -48,6 +48,7 @@ func _ready() -> void:
 	_setup_retro_world()
 	market.upgrade_requested.connect(_on_upgrade_requested)
 	var player_ship = get_ship()
+	player_ship.set_mobile_controls_enabled(_is_mobile_web_browser())
 	player_ship.health_changed.connect(_on_player_health_changed)
 	player_ship.dash_started.connect(sound_effects.play_dash)
 	player_ship.shot_fired.connect(sound_effects.play_player_shot)
@@ -105,6 +106,20 @@ func get_camera_world_rect() -> Rect2:
 
 func get_ship() -> Node:
 	return world.get_node_or_null("Ship")
+
+
+func _is_mobile_web_browser() -> bool:
+	if not OS.has_feature("web"):
+		return false
+
+	var mobile_browser: Variant = JavaScriptBridge.eval(
+			"Boolean((navigator.userAgentData && navigator.userAgentData.mobile) "
+			+ "|| /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) "
+			+ "|| (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches) "
+			+ "|| (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))",
+			true
+	)
+	return bool(mobile_browser)
 
 
 func adjust_debug_stat(stat: String, direction: int) -> void:
