@@ -7,6 +7,7 @@ signal stamina_changed(current_stamina: float, max_stamina: float)
 signal dash_started
 signal shot_fired
 signal damage_received
+signal temporary_weapon_changed(weapon: String, time_left: float)
 
 # Exported settings can be tuned in the Inspector. Speed is in pixels per
 # second and acceleration is in pixels per second squared.
@@ -51,6 +52,12 @@ var health_before_god: int = 0
 var max_health_before_god: int = 0
 var stamina_before_infinite: float = 0.0
 var max_stamina_before_infinite: float = 0.0
+var temporary_weapon: String = "normal"
+var weapon_time_left: float = 0.0
+
+const EXPLOSIVE_FIRE_INTERVAL := 0.42
+const POISON_FIRE_INTERVAL := 0.8
+const SHOTGUN_FIRE_INTERVAL := 0.14
 
 # The Muzzle child marks where bullets appear. @onready resolves it when
 # the ship and its children are ready.
@@ -73,6 +80,12 @@ func _ready() -> void:
 
 # delta is the time in seconds for one physics tick.
 func _physics_process(delta: float) -> void:
+	if weapon_time_left > 0.0:
+		weapon_time_left = maxf(weapon_time_left - delta, 0.0)
+		if weapon_time_left == 0.0:
+			temporary_weapon = "normal"
+			temporary_weapon_changed.emit(temporary_weapon, weapon_time_left)
+
 	if dash_time_left <= 0.0:
 		stamina = minf(
 				stamina + stamina_regen_rate * delta,
@@ -150,7 +163,7 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_pressed("fire") and fire_cooldown <= 0.0:
 		shoot()
-		fire_cooldown = fire_interval
+		fire_cooldown = _get_current_fire_interval()
 
 
 # Draw the triangle in local coordinates. Negative Y is the ship's nose.
@@ -175,18 +188,65 @@ func shoot() -> void:
 	if bullet_scene == null:
 		return
 
-	var bullet = bullet_scene.instantiate()
-	bullet.damage = bullet_damage
+	match temporary_weapon:
+		"explosive":
+			_fire_bullet(
+					global_rotation,
+					bullet_speed * 0.55,
+					roundi(bullet_damage * 1.5),
+					"explosive"
+			)
+		"poison":
+			_fire_bullet(global_rotation, bullet_speed * 0.8, 2, "poison")
+		"shotgun":
+			for pellet in range(6):
+				var spread := deg_to_rad(-22.5 + pellet * 9.0)
+				_fire_bullet(
+						global_rotation + spread,
+						bullet_speed,
+						maxi(roundi(bullet_damage * 0.35), 1),
+						"shotgun"
+				)
+		_:
+			_fire_bullet(global_rotation, bullet_speed, bullet_damage, "normal")
+	shot_fired.emit()
 
+
+func _fire_bullet(direction: float, speed: float, damage: int, kind: String) -> void:
+	var bullet = bullet_scene.instantiate()
+	bullet.damage = damage
+	bullet.projectile_kind = kind
+	if kind == "explosive":
+		bullet.scale = Vector2(1.8, 1.8)
+		bullet.modulate = Color(1.0, 0.5, 0.12)
+	elif kind == "poison":
+		bullet.scale = Vector2(1.2, 1.2)
+		bullet.modulate = Color(0.32, 0.95, 0.18)
 	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
-	bullet.global_rotation = global_rotation
+	bullet.global_rotation = direction
+	var forward := Vector2.UP.rotated(direction)
+	bullet.velocity = velocity + forward * speed
 
-	var forward := Vector2.UP.rotated(global_rotation)
 
-	# The shot inherits the ship's drift as well as its own forward speed.
-	bullet.velocity = velocity + forward * bullet_speed
-	shot_fired.emit()
+func _get_current_fire_interval() -> float:
+	match temporary_weapon:
+		"explosive":
+			return EXPLOSIVE_FIRE_INTERVAL
+		"poison":
+			return POISON_FIRE_INTERVAL
+		"shotgun":
+			return SHOTGUN_FIRE_INTERVAL
+		_:
+			return fire_interval
+
+
+func activate_temporary_weapon(weapon: String, duration: float = 30.0) -> void:
+	if weapon not in ["explosive", "poison", "shotgun"]:
+		return
+	temporary_weapon = weapon
+	weapon_time_left = duration
+	temporary_weapon_changed.emit(temporary_weapon, weapon_time_left)
 
 
 func upgrade_health(amount: int) -> void:

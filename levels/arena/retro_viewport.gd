@@ -1,5 +1,5 @@
 extends SubViewportContainer
-## Renders the desktop arena at 540 pixels high and scales it to the window.
+## Renders the arena at 540 pixels high and scales it to the available display.
 
 const RENDER_HEIGHT := 540
 

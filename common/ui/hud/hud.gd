@@ -27,6 +27,7 @@ var low_health_time: float = 0.0
 @onready var stamina_bar: ProgressBar = $InfoPanel/StaminaBar
 @onready var timer_label: Label = $TimerLabel
 @onready var fps_label: Label = $FPSLabel
+@onready var weapon_label: Label = $WeaponLabel
 @onready var damage_material: ShaderMaterial = $DamageOverlay.material
 
 
@@ -65,6 +66,18 @@ func _process(delta: float) -> void:
 		damage_material.set_shader_parameter("danger_strength", 0.0)
 
 	timer_label.text = _format_time(game.elapsed_time)
+	if (
+			is_instance_valid(ship)
+			and not ship.is_queued_for_deletion()
+			and ship.temporary_weapon != "normal"
+	):
+		weapon_label.visible = true
+		weapon_label.text = "%s  %02ds" % [
+				ship.temporary_weapon.to_upper(),
+				ceili(ship.weapon_time_left),
+		]
+	else:
+		weapon_label.hide()
 	if fps_label.visible:
 		fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
 

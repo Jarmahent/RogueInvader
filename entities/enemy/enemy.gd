@@ -12,13 +12,44 @@ signal damage_taken(amount: int)
 
 var health: int
 var time_offscreen: float = 0.0
+var poison_time_left: float = 0.0
+var poison_damage_per_second: float = 0.0
+var poison_damage_fraction: float = 0.0
+var original_health_fill: StyleBox
 
 @onready var body: Node2D = get_parent()
 @onready var health_bar: ProgressBar = $"../HealthBar"
 
 
 func _ready() -> void:
+	original_health_fill = health_bar.get_theme_stylebox("fill").duplicate()
 	set_max_health(max_health)
+
+
+func _process(delta: float) -> void:
+	if poison_time_left <= 0.0:
+		return
+	var active_delta := minf(delta, poison_time_left)
+	poison_time_left -= active_delta
+	poison_damage_fraction += poison_damage_per_second * active_delta
+	var damage := floori(poison_damage_fraction)
+	if damage > 0:
+		poison_damage_fraction -= damage
+		take_damage(damage)
+	if health <= 0:
+		return
+	if poison_time_left == 0.0:
+		poison_damage_fraction = 0.0
+		health_bar.add_theme_stylebox_override("fill", original_health_fill)
+
+
+func apply_poison(duration: float, damage_per_second: float) -> void:
+	poison_time_left = maxf(poison_time_left, duration)
+	poison_damage_per_second = maxf(poison_damage_per_second, damage_per_second)
+	var poison_fill := original_health_fill.duplicate() as StyleBox
+	if poison_fill is StyleBoxFlat:
+		poison_fill.bg_color = Color(0.35, 0.95, 0.12)
+	health_bar.add_theme_stylebox_override("fill", poison_fill)
 
 
 func set_max_health(amount: int) -> void:

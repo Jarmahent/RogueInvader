@@ -159,6 +159,20 @@ grow_horizontal = 0
 horizontal_alignment = 2
 mouse_filter = 2
 
+[node name="WeaponLabel" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 52.0
+offset_bottom = 76.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 0.45, 0.12, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+mouse_filter = 2
+
 [node name="PauseMenu" parent="." unique_id=1588873985 instance=ExtResource("4_7jktm")]
 
 [node name="Market" parent="." unique_id=1712347134 instance=ExtResource("6_ryrav")]

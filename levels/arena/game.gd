@@ -45,9 +45,7 @@ var world: Node2D
 # Wait before the first spawn, then check at each spawn interval.
 # Passing false to both timers freezes their countdowns during pause.
 func _ready() -> void:
-	world = self
-	if not OS.has_feature("web"):
-		_setup_retro_world()
+	_setup_retro_world()
 	market.upgrade_requested.connect(_on_upgrade_requested)
 	var player_ship = get_ship()
 	player_ship.health_changed.connect(_on_player_health_changed)
@@ -323,6 +321,7 @@ func _spawn_crees() -> void:
 
 
 func _register_enemy(body: Node) -> void:
+	body.add_to_group("enemies")
 	var enemy: Enemy = body.get_node("Enemy")
 	enemy.damage_taken.connect(_on_enemy_damaged)
 	enemy.destroyed.connect(_on_enemy_destroyed)
@@ -417,6 +416,12 @@ func _on_upgrade_requested(upgrade_id: String) -> void:
 		"max_stamina":
 			ship.upgrade_stamina(10)
 			stamina_upgrades += 1
+		"weapon_explosive":
+			ship.activate_temporary_weapon("explosive")
+		"weapon_poison":
+			ship.activate_temporary_weapon("poison")
+		"weapon_shotgun":
+			ship.activate_temporary_weapon("shotgun")
 		_:
 			return
 
