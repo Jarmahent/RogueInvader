@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://du51soth24g04"]
+[gd_scene format=3 uid="uid://du51soth24g04"]
 
 [ext_resource type="Script" uid="uid://cnhqtlts8ap2" path="res://entities/projectiles/bullet/bullet.gd" id="1_v7oki"]
 
@@ -17,9 +17,9 @@ script = ExtResource("1_v7oki")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1584054684]
 shape = SubResource("RectangleShape2D_edl1i")
 
-[node name="ImpactParticles" type="CPUParticles2D" parent="."]
+[node name="ImpactParticles" type="CPUParticles2D" parent="." unique_id=1595722620]
 emitting = false
-amount = 40
+amount = 100
 lifetime = 0.35
 one_shot = true
 explosiveness = 1.0
@@ -27,7 +27,7 @@ spread = 180.0
 gravity = Vector2(0, 0)
 initial_velocity_min = 70.0
 initial_velocity_max = 150.0
-scale_amount_min = 2.0
-scale_amount_max = 4.0
+scale_amount_min = 4.0
+scale_amount_max = 15.0
 scale_amount_curve = SubResource("Curve_explosion")
 color = Color(1, 0.45, 0.08, 1)

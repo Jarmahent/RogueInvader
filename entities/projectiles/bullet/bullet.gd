@@ -7,8 +7,9 @@ extends Area2D
 @export var projectile_kind: String = "normal"
 
 const EXPLOSION_RADIUS := 115.0
+const EXPLOSION_VISUAL_RADIUS := EXPLOSION_RADIUS * 1.5
 const EXPLOSION_PARTICLE_LIFETIME := 0.35
-const EXPLOSION_PARTICLE_MIN_RADIUS_RATIO := 0.75
+const EXPLOSION_PARTICLE_MIN_RADIUS_RATIO := 0.2
 
 var velocity: Vector2 = Vector2.ZERO
 var time_alive: float = 0.0
@@ -83,13 +84,15 @@ func _detonate(impact_body: Node2D) -> void:
 	impact_particles.reparent(get_parent(), true)
 	impact_particles.global_position = global_position
 	impact_particles.scale = Vector2.ONE
+	impact_particles.direction = Vector2.RIGHT
+	impact_particles.spread = 180.0
 	impact_particles.lifetime = EXPLOSION_PARTICLE_LIFETIME
 	impact_particles.initial_velocity_min = (
-			EXPLOSION_RADIUS * EXPLOSION_PARTICLE_MIN_RADIUS_RATIO
+			EXPLOSION_VISUAL_RADIUS * EXPLOSION_PARTICLE_MIN_RADIUS_RATIO
 			/ EXPLOSION_PARTICLE_LIFETIME
 	)
 	impact_particles.initial_velocity_max = (
-			EXPLOSION_RADIUS / EXPLOSION_PARTICLE_LIFETIME
+			EXPLOSION_VISUAL_RADIUS / EXPLOSION_PARTICLE_LIFETIME
 	)
 	impact_particles.finished.connect(impact_particles.queue_free)
 	impact_particles.emitting = true
