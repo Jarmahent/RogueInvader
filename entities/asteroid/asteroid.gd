@@ -2,12 +2,22 @@ extends RigidBody2D
 # The physics engine moves and rotates this body. This script handles its
 # initial drift, screen wrapping, health, and contact damage.
 
+signal split_requested(category: int, max_health: int, position: Vector2, velocity: Vector2)
+
+enum SizeCategory { TINY, SMALL, MEDIUM, LARGE }
+
+const SIZE_MULTIPLIERS: Array[float] = [0.5, 1.0, 1.5, 2.0]
+
 @export var min_drift_speed: float = 40.0
 @export var max_drift_speed: float = 300.0
-@export var size_multiplier: float = 2.0
+@export var size_category: SizeCategory = SizeCategory.LARGE
 @export var damage_per_speed: float = 0.1
 @export var minimum_contact_damage: int = 5
 @export var ship_position: Vector2
+
+var size_multiplier: float = 2.0
+# Spawned fragments inherit half their parent's maximum health.
+var inherited_max_health: int = 0
 
 @onready var enemy: Enemy = $Enemy
 @onready var health_bar: ProgressBar = $HealthBar
@@ -15,6 +25,7 @@ extends RigidBody2D
 
 
 func _ready() -> void:
+	size_multiplier = SIZE_MULTIPLIERS[size_category]
 	# Rigid bodies need contact monitoring to emit body_entered.
 	contact_monitor = true
 	max_contacts_reported = 8
@@ -26,7 +37,10 @@ func _ready() -> void:
 	$CollisionShape2D.shape = shape
 
 	# Larger asteroids start with more health, capped at 60.
-	enemy.set_max_health(clampi(int(round(30.0 * size_multiplier)), 1, 60))
+	var starting_health := clampi(int(round(30.0 * size_multiplier)), 1, 60)
+	if inherited_max_health > 0:
+		starting_health = inherited_max_health
+	enemy.set_max_health(starting_health)
 	enemy.destroyed.connect(_on_destroyed)
 
 	# Randomize both the initial direction and the initial speed.
@@ -73,6 +87,18 @@ func _draw() -> void:
 # Bullets and impacts call the body; the shared component handles health.
 func take_damage(amount: int) -> void:
 	enemy.take_damage(amount)
+
+
+func take_projectile_damage(amount: int) -> void:
+	var should_split := (
+			enemy.health > 0
+			and amount >= enemy.health
+			and size_category > SizeCategory.TINY
+	)
+	var fragment_health := ceili(enemy.max_health / 2.0)
+	enemy.take_damage(amount)
+	if should_split:
+		split_requested.emit(size_category - 1, fragment_health, global_position, linear_velocity)
 
 
 # Measure how fast the bodies move relative to each other. Opposing drift

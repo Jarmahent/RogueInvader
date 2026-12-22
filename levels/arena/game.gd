@@ -6,6 +6,8 @@ signal stage_progress_changed(current: int, target: int)
 signal stage_completed(stage_number: int)
 signal xp_changed(current: int, target: int)
 
+const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
+
 # The Inspector supplies the asteroid scene and sets the timing and cap.
 @export var asteroid_scene: PackedScene
 @export var spawn_delay: float = 1.0
@@ -82,7 +84,11 @@ func spawn_asteroid() -> void:
 	if ship == null or ship.is_queued_for_deletion():
 		return
 
-	var size_multiplier := randf_range(0.5, 2.0)
+	var size_category := randi_range(
+			ASTEROID_SCRIPT.SizeCategory.TINY,
+			ASTEROID_SCRIPT.SizeCategory.LARGE
+	)
+	var size_multiplier: float = ASTEROID_SCRIPT.SIZE_MULTIPLIERS[size_category]
 	var asteroid_radius := 30.0 * size_multiplier
 
 	var spawn_rect := get_camera_world_rect().grow(
@@ -112,8 +118,19 @@ func spawn_asteroid() -> void:
 	if not found_position:
 		return
 		
+	_create_asteroid(size_category, spawn_position, ship.global_position)
+
+
+func _create_asteroid(
+		size_category: int,
+		spawn_position: Vector2,
+		ship_position: Vector2,
+		inherited_max_health: int = 0,
+		fragment_velocity: Vector2 = Vector2.ZERO
+) -> void:
 	var asteroid = asteroid_scene.instantiate()
-	asteroid.size_multiplier = size_multiplier
+	asteroid.size_category = size_category
+	asteroid.inherited_max_health = inherited_max_health
 
 	var difficulty := get_difficulty()
 	var velocity_multiplier := float(difficulty["velocity"])
@@ -125,12 +142,46 @@ func spawn_asteroid() -> void:
 	asteroid.collision_layer = 2
 	asteroid.collision_mask = 3
 	asteroid.add_to_group("asteroids")
-	asteroid.ship_position = ship.global_position
+	asteroid.ship_position = ship_position
 
 	asteroid.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
 	asteroid.get_node("Enemy").destroyed.connect(_on_asteroid_destroyed)
+	asteroid.split_requested.connect(_on_asteroid_split_requested)
 
 	add_child(asteroid)
+	if fragment_velocity != Vector2.ZERO:
+		asteroid.linear_velocity = fragment_velocity
+
+
+func _on_asteroid_split_requested(
+		category: int,
+		max_health: int,
+		world_position: Vector2,
+		parent_velocity: Vector2
+) -> void:
+	# Physics callbacks cannot safely add collision bodies while the world is locked.
+	_spawn_asteroid_fragments.call_deferred(category, max_health, world_position, parent_velocity)
+
+
+func _spawn_asteroid_fragments(
+		category: int,
+		max_health: int,
+		world_position: Vector2,
+		parent_velocity: Vector2
+) -> void:
+	var direction := parent_velocity.normalized()
+	if direction == Vector2.ZERO:
+		direction = Vector2.RIGHT.rotated(randf_range(0.0, TAU))
+
+	var separation := direction.rotated(PI / 2.0)
+	var radius: float = 30.0 * ASTEROID_SCRIPT.SIZE_MULTIPLIERS[category]
+	var separation_speed := maxf(parent_velocity.length() * 0.5, 80.0)
+
+	for side in [-1.0, 1.0]:
+		var offset: Vector2 = separation * side
+		var fragment_position := world_position + offset * (radius + 2.0)
+		var fragment_velocity := parent_velocity + offset * separation_speed
+		_create_asteroid(category, fragment_position, world_position, max_health, fragment_velocity)
 
 
 func spawn_halon() -> void:

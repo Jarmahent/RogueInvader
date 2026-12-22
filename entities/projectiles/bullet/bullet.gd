@@ -38,5 +38,8 @@ func _on_body_entered(body: Node2D) -> void:
 
 	if body.has_method("take_damage"):
 		has_hit = true
-		body.take_damage(damage)
+		if body.has_method("take_projectile_damage"):
+			body.take_projectile_damage(damage)
+		else:
+			body.take_damage(damage)
 		queue_free()
