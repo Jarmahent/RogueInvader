@@ -6,22 +6,38 @@
 [ext_resource type="PackedScene" uid="uid://dr2027bybf5vw" path="res://entities/asteroid/asteroid.tscn" id="3_feb5d"]
 [ext_resource type="PackedScene" uid="uid://42xecwcusspy" path="res://common/ui/pause_menu/pause_menu.tscn" id="4_7jktm"]
 [ext_resource type="PackedScene" uid="uid://x2tgm1onxmnm" path="res://entities/halon/Halon.tscn" id="4_gefrf"]
+[ext_resource type="PackedScene" path="res://entities/cree/cree.tscn" id="5_cree"]
 [ext_resource type="PackedScene" uid="uid://d1fv67kii2k3h" path="res://common/ui/market/market.tscn" id="6_ryrav"]
 [ext_resource type="PackedScene" uid="uid://cls1y13npy4hq" path="res://common/backgrounds/starfield.tscn" id="7_0c5bo"]
+[ext_resource type="Shader" path="res://common/ui/hud/damage_overlay.gdshader" id="8_damage"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0c5bo"]
 bg_color = Color(0.6624897, 0.61281455, 0, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_damage"]
+resource_local_to_scene = true
+shader = ExtResource("8_damage")
 
 [node name="Game" type="Node2D" unique_id=1173610803]
 script = ExtResource("1_feb5d")
 asteroid_scene = ExtResource("3_feb5d")
 halon_scene = ExtResource("4_gefrf")
+cree_scene = ExtResource("5_cree")
 
 [node name="Ship" parent="." unique_id=1510237601 instance=ExtResource("1_80nbo")]
 collision_mask = 2
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=800841294]
 script = ExtResource("2_e2o6t")
+
+[node name="DamageOverlay" type="ColorRect" parent="HUD"]
+material = SubResource("ShaderMaterial_damage")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="InfoPanel" type="VBoxContainer" parent="HUD" unique_id=79230115]
 offset_left = 20.0

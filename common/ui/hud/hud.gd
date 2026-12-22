@@ -3,6 +3,16 @@ extends CanvasLayer
 
 @export var restart_delay: float = 2.0
 
+const DAMAGE_FLASH_DURATION: float = 0.3
+const DAMAGE_FLASH_STRENGTH: float = 0.14
+const LOW_HEALTH_THRESHOLD: float = 0.1
+const LOW_HEALTH_PULSE_PERIOD: float = 3.0
+
+var last_health: int = -1
+var flash_time_left: float = 0.0
+var low_health: bool = false
+var low_health_time: float = 0.0
+
 # Ship is a sibling of the HUD. The label, bar, and button are HUD children.
 @onready var ship = $"../Ship"
 @onready var health_label: Label = $InfoPanel/HealthLabel
@@ -13,11 +23,14 @@ extends CanvasLayer
 @onready var xp_bar: ProgressBar = $InfoPanel/XPBar
 @onready var stamina_bar: ProgressBar = $InfoPanel/StaminaBar
 @onready var timer_label: Label = $TimerLabel
+@onready var damage_material: ShaderMaterial = $DamageOverlay.material
 
 
 # Connect to future health changes and read the current health immediately
 # so the display is initialized before the first hit.
 func _ready() -> void:
+	damage_material.set_shader_parameter("flash_strength", 0.0)
+	damage_material.set_shader_parameter("danger_strength", 0.0)
 	ship.health_changed.connect(_on_health_changed)
 	_on_health_changed(ship.health, ship.max_health)
 	restart_button.pressed.connect(_on_restart_pressed)
@@ -29,7 +42,20 @@ func _ready() -> void:
 	_on_xp_changed(game.xp, game.xp_to_next_level)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	flash_time_left = maxf(flash_time_left - delta, 0.0)
+	damage_material.set_shader_parameter(
+			"flash_strength", DAMAGE_FLASH_STRENGTH * flash_time_left / DAMAGE_FLASH_DURATION
+	)
+
+	if low_health:
+		low_health_time += delta
+		var pulse := pow(maxf(sin(low_health_time * TAU / LOW_HEALTH_PULSE_PERIOD), 0.0), 4.0)
+		damage_material.set_shader_parameter("danger_strength", 0.08 + 0.17 * pulse)
+	else:
+		low_health_time = 0.0
+		damage_material.set_shader_parameter("danger_strength", 0.0)
+
 	var total_milliseconds := int(game.elapsed_time * 1000.0)
 	var minutes := floori(total_milliseconds / 60000.0)
 	var seconds := floori(total_milliseconds / 1000.0) % 60
@@ -47,6 +73,19 @@ func _on_health_changed(
 		current_health: int,
 		maximum_health: int
 ) -> void:
+	if last_health >= 0 and current_health < last_health:
+		flash_time_left = DAMAGE_FLASH_DURATION
+		damage_material.set_shader_parameter("flash_strength", DAMAGE_FLASH_STRENGTH)
+	last_health = current_health
+	low_health = (
+			current_health > 0
+			and maximum_health > 0
+			and float(current_health) / float(maximum_health) < LOW_HEALTH_THRESHOLD
+	)
+	if not low_health:
+		low_health_time = 0.0
+		damage_material.set_shader_parameter("danger_strength", 0.0)
+
 	health_bar.max_value = maximum_health
 	health_bar.value = current_health
 

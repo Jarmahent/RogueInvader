@@ -38,7 +38,7 @@ scale_amount_min = 2.0
 scale_amount_max = 3.0
 color_ramp = SubResource("Gradient_c3vuw")
 
-[node name="Explosion" type="CPUParticles2D" parent="."]
+[node name="Explosion" type="CPUParticles2D" parent="." unique_id=1965798327]
 emitting = false
 amount = 42
 one_shot = true

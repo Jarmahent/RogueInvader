@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/cree/cree.gd" id="1_cree"]
+[ext_resource type="Script" path="res://entities/enemy/enemy.gd" id="2_enemy"]
+[ext_resource type="PackedScene" path="res://entities/projectiles/bullet/bullet.tscn" id="3_bullet"]
+
+[sub_resource type="CircleShape2D" id="BodyShape"]
+radius = 12.0
+
+[sub_resource type="Gradient" id="ThrusterGradient"]
+colors = PackedColorArray(0.9705518, 0.61292017, 0.27122414, 1, 0.98039216, 0.039215688, 0.22352941, 1)
+
+[sub_resource type="Curve" id="ExplosionCurve"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.50961536, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+bg_color = Color(0.6, 0, 0, 1)
+
+[node name="Cree" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_cree")
+bullet_scene = ExtResource("3_bullet")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("BodyShape")
+
+[node name="Muzzle" type="Marker2D" parent="."]
+position = Vector2(0, -24)
+
+[node name="Thruster" type="CPUParticles2D" parent="."]
+position = Vector2(0, 16)
+emitting = false
+amount = 32
+lifetime = 0.25
+lifetime_randomness = 0.5
+direction = Vector2(0, 1)
+spread = 12.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 90.0
+initial_velocity_max = 150.0
+scale_amount_min = 2.0
+scale_amount_max = 3.0
+color_ramp = SubResource("ThrusterGradient")
+
+[node name="Explosion" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 42
+one_shot = true
+explosiveness = 1.0
+spread = 180.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 50.0
+initial_velocity_max = 100.0
+scale_amount_max = 3.0
+scale_amount_curve = SubResource("ExplosionCurve")
+split_scale = true
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+offset_left = -27.0
+offset_top = 28.0
+offset_right = 27.0
+offset_bottom = 32.0
+theme_override_styles/fill = SubResource("HealthFill")
+max_value = 30.0
+value = 30.0
+show_percentage = false
+
+[node name="Enemy" type="Node" parent="."]
+script = ExtResource("2_enemy")
+offscreen_despawn_delay = 15.0

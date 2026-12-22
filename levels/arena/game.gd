@@ -17,6 +17,10 @@ const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
 @export var halon_spawn_delay: float = 4.0
 @export var halon_spawn_interval: float = 8.0
 @export var max_halons: int = 8
+@export var cree_scene: PackedScene
+@export var cree_spawn_delay: float = 15.0
+@export var cree_spawn_interval: float = 12.0
+@export var max_crees: int = 3
 
 var gold: int = 0
 var asteroids_destroyed: int = 0
@@ -34,6 +38,7 @@ var elapsed_time: float = 0.0
 func _ready() -> void:
 	market.upgrade_requested.connect(_on_upgrade_requested)
 	_spawn_halons()
+	_spawn_crees()
 	await get_tree().create_timer(spawn_delay, false).timeout
 	while is_inside_tree():
 		var ship := get_node_or_null("Ship")
@@ -223,6 +228,34 @@ func _spawn_halons() -> void:
 		# Scale both spawn intervals by the same difficulty multiplier.
 		var interval := halon_spawn_interval / float(get_difficulty()["rate"])
 		await get_tree().create_timer(interval, false).timeout
+
+
+func spawn_cree() -> void:
+	var ship := get_node_or_null("Ship")
+	if cree_scene == null or ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
+		return
+
+	var direction := Vector2.RIGHT.rotated(randf_range(0.0, TAU))
+	var spawn_position: Vector2 = ship.global_position + direction * (ship.cree_outer_range + 60.0)
+	var cree = cree_scene.instantiate()
+	cree.position = to_local(spawn_position)
+	cree.ship = ship
+	cree.get_node("Enemy").xp_awarded.connect(_on_xp_awarded)
+	add_child(cree)
+
+
+func _spawn_crees() -> void:
+	# Gameplay timers stop while paused; the first-spawn delay is shorter for testing.
+	await get_tree().create_timer(cree_spawn_delay, false).timeout
+	while is_inside_tree():
+		var ship := get_node_or_null("Ship")
+		if ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
+			return
+
+		if get_tree().get_nodes_in_group("crees").size() < max_crees:
+			spawn_cree()
+
+		await get_tree().create_timer(cree_spawn_interval, false).timeout
 
 
 func _open_market() -> void:

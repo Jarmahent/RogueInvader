@@ -21,6 +21,14 @@ signal stamina_changed(current_stamina: float, max_stamina: float)
 @export var dash_boost: float = 1000.0
 @export var bullet_damage: int = 10
 
+# Cree uses these distances to choose when to retreat or approach.
+@export var cree_inner_range: float = 250.0
+@export var cree_outer_range: float = 800.0
+@export var show_cree_range_debug: bool = true:
+	set(value):
+		show_cree_range_debug = value
+		queue_redraw()
+
 # Stamina
 @export var max_stamina: float = 100.0
 @export var dash_stamina_cost: float = 25.0
@@ -136,6 +144,10 @@ func _physics_process(delta: float) -> void:
 
 # Draw the triangle in local coordinates. Negative Y is the ship's nose.
 func _draw() -> void:
+	# Only show the ranges in debug builds when the testing option is enabled.
+	if show_cree_range_debug and OS.is_debug_build():
+		draw_arc(Vector2.ZERO, cree_inner_range, 0.0, TAU, 96, Color(1.0, 0.2, 0.2, 0.25), 1.0, true)
+		draw_arc(Vector2.ZERO, cree_outer_range, 0.0, TAU, 128, Color(1.0, 0.2, 0.2, 0.15), 1.0, true)
 	var points := PackedVector2Array([
 		Vector2(0, -20),
 		Vector2(-12, 14),

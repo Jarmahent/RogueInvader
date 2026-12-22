@@ -11,6 +11,7 @@ const SIZE_MULTIPLIERS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 @export var min_drift_speed: float = 40.0
 @export var max_drift_speed: float = 300.0
 @export var size_category: SizeCategory = SizeCategory.LARGE
+@export_range(0.0, 1.0, 0.01) var no_split_chance: float = 0.2
 @export var damage_per_speed: float = 0.1
 @export var minimum_contact_damage: int = 5
 @export var ship_position: Vector2
@@ -94,6 +95,8 @@ func take_projectile_damage(amount: int) -> void:
 			enemy.health > 0
 			and amount >= enemy.health
 			and size_category > SizeCategory.TINY
+			and no_split_chance < 1.0
+			and randf() >= no_split_chance
 	)
 	var fragment_health := ceili(enemy.max_health / 2.0)
 	enemy.take_damage(amount)
@@ -126,6 +129,10 @@ func _on_destroyed() -> void:
 # also checks its slide collisions and uses a brief window to reject repeat hits.
 func _on_body_entered(body: Node) -> void:
 	if body is CharacterBody2D and body.has_method("take_damage"):
-		if not body.is_in_group("asteroids") and not body.is_in_group("halons"):
+		if (
+				not body.is_in_group("asteroids")
+				and not body.is_in_group("halons")
+				and not body.is_in_group("crees")
+		):
 			take_damage(get_impact_damage(body.velocity))
 			body.take_damage(get_impact_damage(body.velocity))

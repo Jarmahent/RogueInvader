@@ -1,0 +1,138 @@
+extends CharacterBody2D
+## Keeps its distance from the ship and fires bursts when aimed at it.
+
+@export var ship: Node2D
+@export var bullet_scene: PackedScene
+@export var move_speed: float = 180.0
+@export var turn_speed: float = 4.0
+@export var bullet_speed: float = 500.0
+@export var bullet_lifetime: float = 2.5
+@export var bullet_damage: int = 1
+@export var fire_interval: float = 0.3
+@export var burst_duration: float = 2.0
+@export var burst_cooldown: float = 3.0
+
+var burst_time_left: float = 0.0
+var cooldown_left: float = 0.0
+var shot_time_left: float = 0.0
+
+@onready var enemy: Enemy = $Enemy
+@onready var muzzle: Marker2D = $Muzzle
+@onready var thruster: CPUParticles2D = $Thruster
+@onready var explosion: CPUParticles2D = $Explosion
+@onready var health_bar: ProgressBar = $HealthBar
+
+
+func _ready() -> void:
+	add_to_group("crees")
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	enemy.destroyed.connect(_on_destroyed)
+
+
+func _process(_delta: float) -> void:
+	health_bar.rotation = -global_rotation
+	health_bar.global_position = global_position + Vector2(-health_bar.size.x / 2.0, 28.0)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(ship) or ship.is_queued_for_deletion():
+		velocity = Vector2.ZERO
+		thruster.emitting = false
+		return
+
+	var direction_to_ship := global_position.direction_to(ship.global_position)
+	var distance := global_position.distance_to(ship.global_position)
+	# A ranged enemy can be off-screen while still fighting at its preferred distance.
+	if distance > ship.cree_outer_range + 100.0:
+		if enemy.update_offscreen_time(delta, 25.0):
+			return
+	else:
+		enemy.time_offscreen = 0.0
+
+	cooldown_left = maxf(cooldown_left - delta, 0.0)
+	shot_time_left = maxf(shot_time_left - delta, 0.0)
+
+	var in_range: bool = distance >= ship.cree_inner_range and distance <= ship.cree_outer_range
+
+	if distance < ship.cree_inner_range:
+		# Choose a direction even if both ships occupy the same position.
+		var away := -direction_to_ship if direction_to_ship != Vector2.ZERO else Vector2.UP
+		velocity = away * move_speed
+	elif distance > ship.cree_outer_range:
+		velocity = direction_to_ship * move_speed
+	else:
+		velocity = Vector2.ZERO
+
+	thruster.emitting = velocity != Vector2.ZERO
+	if velocity != Vector2.ZERO:
+		# The drawn ship points up at zero rotation.
+		global_rotation = velocity.angle() + PI / 2.0
+		if burst_time_left > 0.0:
+			_end_burst()
+	else:
+		var target_angle := direction_to_ship.angle() + PI / 2.0
+		global_rotation = rotate_toward(global_rotation, target_angle, turn_speed * delta)
+		var aimed := absf(angle_difference(global_rotation, target_angle)) <= 0.08
+		if in_range and aimed and cooldown_left <= 0.0 and burst_time_left <= 0.0:
+			burst_time_left = burst_duration
+			shot_time_left = 0.0
+
+		if burst_time_left > 0.0:
+			if aimed and shot_time_left <= 0.0:
+				shoot()
+				shot_time_left = fire_interval
+			burst_time_left = maxf(burst_time_left - delta, 0.0)
+			if burst_time_left == 0.0:
+				_end_burst()
+
+	move_and_slide()
+
+
+func _draw() -> void:
+	var points := PackedVector2Array([
+		Vector2(0, -20),
+		Vector2(-12, 14),
+		Vector2(12, 14),
+		Vector2(0, -20),
+	])
+	draw_colored_polygon(points, Color.BLACK)
+	draw_polyline(points, Color.RED, 2.0, true)
+
+
+func shoot() -> void:
+	if bullet_scene == null:
+		return
+
+	var bullet = bullet_scene.instantiate()
+	bullet.damage = bullet_damage
+	bullet.lifetime = bullet_lifetime
+	bullet.collision_mask = 1
+	bullet.modulate = Color.RED
+	bullet.add_to_group("cree_projectiles")
+	# The projectile's collision box follows the visible bullet.
+	var bullet_shape := RectangleShape2D.new()
+	bullet_shape.size = Vector2(6, 10)
+	bullet.get_node("CollisionShape2D").shape = bullet_shape
+	bullet.get_node("CollisionShape2D").position = Vector2.ZERO
+	get_tree().current_scene.add_child(bullet)
+	bullet.global_position = muzzle.global_position
+	bullet.global_rotation = global_rotation
+	bullet.velocity = Vector2.UP.rotated(global_rotation) * bullet_speed
+
+
+func take_damage(amount: int) -> void:
+	enemy.take_damage(amount)
+
+
+func _end_burst() -> void:
+	burst_time_left = 0.0
+	cooldown_left = burst_cooldown
+
+
+func _on_destroyed() -> void:
+	# Defer adding the effect because damage can arrive during physics callbacks.
+	var effect := explosion.duplicate() as CPUParticles2D
+	effect.position = get_parent().to_local(global_position)
+	effect.finished.connect(effect.queue_free)
+	get_parent().add_child.call_deferred(effect)
+	effect.set_deferred("emitting", true)
