@@ -101,7 +101,6 @@ func get_difficulty() -> Dictionary:
 
 	return {
 		"rate": 1.0 + steps * 0.38,
-		"velocity": 1.0 + steps * 0.27,
 		"cap": 30 + steps * 10,
 	}
 
@@ -224,12 +223,6 @@ func _create_asteroid(
 	var asteroid = asteroid_scene.instantiate()
 	asteroid.size_category = size_category
 	asteroid.inherited_max_health = inherited_max_health
-
-	var difficulty := get_difficulty()
-	var velocity_multiplier := float(difficulty["velocity"])
-
-	asteroid.min_drift_speed *= velocity_multiplier
-	asteroid.max_drift_speed *= velocity_multiplier
 
 	asteroid.position = to_local(spawn_position)
 	asteroid.collision_layer = 2
