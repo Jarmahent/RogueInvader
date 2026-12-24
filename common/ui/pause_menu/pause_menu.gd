@@ -30,6 +30,9 @@ var stat_buttons: Array[Button] = []
 @onready var debug_menu = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/DebugSettingsMenu
 )
+@onready var audio_menu = (
+		$CenterContainerOverlay/MenuOverlay/MenuOverlay/AudioSettingsMenu
+)
 
 
 # Start with the overlay hidden and the main buttons ready to show.
@@ -56,6 +59,7 @@ func _ready() -> void:
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions.disabled = false
 	video_menu.back_requested.connect(_on_video_back_requested)
 	debug_menu.back_requested.connect(_on_debug_back_requested)
+	audio_menu.back_requested.connect(_on_audio_back_requested)
 
 
 # Handle Escape after the UI has had a chance to use the event.
@@ -153,6 +157,7 @@ func _show_main_menu() -> void:
 	options_buttons.hide()
 	video_menu.hide()
 	debug_menu.hide()
+	audio_menu.hide()
 
 func _show_controls() -> void:
 	options_buttons.hide()
@@ -163,8 +168,7 @@ func _on_resume_pressed() -> void:
 	_set_paused(false)
 
 
-# Switch groups while staying paused. The graphics and audio buttons are
-# disabled placeholders in the scene.
+# Switch groups while staying paused.
 func _on_options_pressed() -> void:
 	main_buttons.hide()
 	options_buttons.show()
@@ -193,6 +197,16 @@ func _on_debug_pressed() -> void:
 
 func _on_debug_back_requested() -> void:
 	options_buttons.show()
+
+
+func _on_audio_pressed() -> void:
+	options_buttons.hide()
+	audio_menu.open()
+
+
+func _on_audio_back_requested() -> void:
+	options_buttons.show()
+	options_buttons.get_node("Audio").grab_focus()
 
 
 func _on_exit_to_desktop_pressed() -> void:

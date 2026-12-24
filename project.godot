@@ -16,8 +16,13 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
 config/icon="res://common/icons/icon.svg"
 
+[audio]
+
+buses/default_bus_layout="res://common/audio/default_bus_layout.tres"
+
 [autoload]
 
+AudioSettings="*res://systems/audio_settings.gd"
 VideoSettings="*res://systems/video_settings.gd"
 DebugSettings="*res://systems/debug_settings.gd"
 

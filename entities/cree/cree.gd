@@ -37,6 +37,9 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if enemy.update_offscreen_time(delta, 25.0):
+		return
+
 	if not is_instance_valid(ship) or ship.is_queued_for_deletion():
 		velocity = Vector2.ZERO
 		thruster.emitting = false
@@ -44,12 +47,6 @@ func _physics_process(delta: float) -> void:
 
 	var direction_to_ship := global_position.direction_to(ship.global_position)
 	var distance := global_position.distance_to(ship.global_position)
-	# A ranged enemy can be off-screen while still fighting at its preferred distance.
-	if distance > ship.cree_outer_range + 100.0:
-		if enemy.update_offscreen_time(delta, 25.0):
-			return
-	else:
-		enemy.time_offscreen = 0.0
 
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	shot_time_left = maxf(shot_time_left - delta, 0.0)

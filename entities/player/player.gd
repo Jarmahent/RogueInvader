@@ -11,7 +11,7 @@ signal temporary_weapon_changed(weapon: String, time_left: float)
 
 # Exported settings can be tuned in the Inspector. Speed is in pixels per
 # second and acceleration is in pixels per second squared.
-@export var acceleration: float = 300.0
+@export var acceleration: float = 500.0
 @export var max_speed: float = 450.0
 # Currently unused because the ship snaps directly to the mouse angle.
 @export var turn_speed: float = 4.0
@@ -192,12 +192,12 @@ func shoot() -> void:
 		"explosive":
 			_fire_bullet(
 					global_rotation,
-					bullet_speed * 0.55,
+					bullet_speed,
 					roundi(bullet_damage * 1.5),
 					"explosive"
 			)
 		"poison":
-			_fire_bullet(global_rotation, bullet_speed * 0.8, 2, "poison")
+			_fire_bullet(global_rotation, bullet_speed, 3, "poison")
 		"shotgun":
 			for pellet in range(6):
 				var spread := deg_to_rad(-22.5 + pellet * 9.0)

@@ -184,13 +184,12 @@ func spawn_asteroid() -> void:
 	if not found_position:
 		return
 		
-	_create_asteroid(size_category, spawn_position, ship.global_position)
+	_create_asteroid(size_category, spawn_position)
 
 
 func _create_asteroid(
 		size_category: int,
 		spawn_position: Vector2,
-		ship_position: Vector2,
 		inherited_max_health: int = 0,
 		fragment_velocity: Vector2 = Vector2.ZERO
 ) -> void:
@@ -208,7 +207,6 @@ func _create_asteroid(
 	asteroid.collision_layer = 2
 	asteroid.collision_mask = 3
 	asteroid.add_to_group("asteroids")
-	asteroid.ship_position = ship_position
 
 	_register_enemy(asteroid)
 	asteroid.get_node("Enemy").destroyed.connect(_on_asteroid_destroyed)
@@ -247,7 +245,7 @@ func _spawn_asteroid_fragments(
 		var offset: Vector2 = separation * side
 		var fragment_position := world_position + offset * (radius + 2.0)
 		var fragment_velocity := parent_velocity + offset * separation_speed
-		_create_asteroid(category, fragment_position, world_position, max_health, fragment_velocity)
+		_create_asteroid(category, fragment_position, max_health, fragment_velocity)
 
 
 func spawn_halon() -> void:

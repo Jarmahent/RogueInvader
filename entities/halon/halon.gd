@@ -18,11 +18,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(ship) or ship.is_queued_for_deletion():
-		velocity = Vector2.ZERO
+	if enemy.update_offscreen_time(delta, 25.0):
 		return
 
-	if enemy.update_offscreen_time(delta, 25.0):
+	if not is_instance_valid(ship) or ship.is_queued_for_deletion():
+		velocity = Vector2.ZERO
 		return
 
 	attack_cooldown = maxf(attack_cooldown - delta, 0.0)

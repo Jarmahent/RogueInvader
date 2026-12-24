@@ -13,35 +13,42 @@
 script = ExtResource("1_script")
 
 [node name="Dash" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 stream = ExtResource("2_dash")
 volume_db = -8.0
 max_polyphony = 2
 
 [node name="PlayerShot" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 stream = ExtResource("3_player_shot")
 volume_db = -10.0
 max_polyphony = 4
 
 [node name="EnemyShot" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 stream = ExtResource("4_enemy_shot")
 volume_db = -12.0
 max_polyphony = 4
 
 [node name="PlayerHit" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 stream = ExtResource("5_hit")
 volume_db = -8.0
 max_polyphony = 2
 
 [node name="Explosion" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 stream = ExtResource("6_explosion")
 volume_db = -10.0
 max_polyphony = 4
 
 [node name="Upgrade" type="AudioStreamPlayer" parent="."]
 process_mode = 3
+bus = &"SFX"
 stream = ExtResource("7_upgrade")
 volume_db = -10.0
 
 [node name="HealthPickup" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 stream = ExtResource("8_health")
 volume_db = -8.0

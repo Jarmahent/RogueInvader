@@ -14,7 +14,6 @@ const SIZE_MULTIPLIERS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 @export_range(0.0, 1.0, 0.01) var no_split_chance: float = 0.2
 @export var damage_per_speed: float = 0.1
 @export var minimum_contact_damage: int = 5
-@export var ship_position: Vector2
 
 var size_multiplier: float = 2.0
 # Spawned fragments inherit half their parent's maximum health.
@@ -45,7 +44,7 @@ func _ready() -> void:
 	enemy.destroyed.connect(_on_destroyed)
 
 	# Randomize both the initial direction and the initial speed.
-	var direction := (ship_position - global_position).normalized()
+	var direction := Vector2.from_angle(randf_range(0.0, TAU))
 	var speed := randf_range(min_drift_speed, max_drift_speed)
 	linear_velocity = direction * speed
 

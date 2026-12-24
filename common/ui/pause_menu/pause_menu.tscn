@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://76pofo6f5rs1" path="res://common/ui/pause_menu/pause_menu.gd" id="1_hdmo1"]
 [ext_resource type="PackedScene" path="res://common/ui/video_settings/video_settings.tscn" id="2_video"]
 [ext_resource type="PackedScene" path="res://common/ui/debug_settings/debug_settings.tscn" id="3_debug"]
+[ext_resource type="PackedScene" path="res://common/ui/audio_settings/audio_settings.tscn" id="4_audio"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_stats"]
 bg_color = Color(0.04, 0.04, 0.05, 0.96)
@@ -105,7 +106,6 @@ text = "DEBUG SETTINGS"
 
 [node name="Audio" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=1269995130]
 layout_mode = 2
-disabled = true
 text = "AUDIO"
 
 [node name="Controls" type="Button" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons" unique_id=2118563229]
@@ -147,11 +147,15 @@ layout_mode = 2
 [node name="DebugSettingsMenu" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" instance=ExtResource("3_debug")]
 layout_mode = 2
 
+[node name="AudioSettingsMenu" parent="CenterContainerOverlay/MenuOverlay/MenuOverlay" instance=ExtResource("4_audio")]
+layout_mode = 2
+
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/Options" to="." method="_on_options_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons/ExitToDesktop" to="." method="_on_exit_to_desktop_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Controls" to="." method="_on_controls_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/GraphicalOptions" to="." method="_on_graphical_options_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Debug" to="." method="_on_debug_pressed"]
+[connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Audio" to="." method="_on_audio_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/OptionsButtons/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="CenterContainerOverlay/MenuOverlay/MenuOverlay/ControlsContainer/Back" to="." method="_on_back_pressed"]

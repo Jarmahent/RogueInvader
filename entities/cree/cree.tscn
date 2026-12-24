@@ -69,4 +69,3 @@ show_percentage = false
 
 [node name="Enemy" type="Node" parent="."]
 script = ExtResource("2_enemy")
-offscreen_despawn_delay = 15.0

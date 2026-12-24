@@ -6,6 +6,7 @@ const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
 @onready var options_buttons: VBoxContainer = $MenuCenter/OptionsButtons
 @onready var video_menu = $MenuCenter/VideoSettingsMenu
 @onready var debug_menu = $MenuCenter/DebugSettingsMenu
+@onready var audio_menu = $MenuCenter/AudioSettingsMenu
 
 
 # Called when the node enters the scene tree for the first time.
@@ -22,6 +23,7 @@ func _ready() -> void:
 		$MenuCenter/OptionsButtons/GraphicsButton.disabled = false
 	video_menu.back_requested.connect(_on_video_back_requested)
 	debug_menu.back_requested.connect(_on_debug_back_requested)
+	audio_menu.back_requested.connect(_on_audio_back_requested)
 
 
 func _on_start_button_pressed() -> void:
@@ -61,4 +63,10 @@ func _on_debug_back_requested() -> void:
 
 
 func _on_audio_button_pressed() -> void:
-	pass # Replace with function body.
+	options_buttons.hide()
+	audio_menu.open()
+
+
+func _on_audio_back_requested() -> void:
+	options_buttons.show()
+	$MenuCenter/OptionsButtons/AudioButton.grab_focus()

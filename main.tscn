@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://b3uqbyrh6khpb" path="res://common/ui/main_menu/menu_background.gd" id="3_background"]
 [ext_resource type="Script" uid="uid://dumu1lnt8kvv1" path="res://common/ui/main_menu/menu_logo.gd" id="4_logo"]
 [ext_resource type="PackedScene" path="res://common/ui/debug_settings/debug_settings.tscn" id="5_debug"]
+[ext_resource type="PackedScene" path="res://common/ui/audio_settings/audio_settings.tscn" id="6_audio"]
 
 [node name="MainMenu" type="Control" unique_id=318059171]
 layout_mode = 3
@@ -76,7 +77,6 @@ text = "DEBUG SETTINGS"
 
 [node name="AudioButton" type="Button" parent="MenuCenter/OptionsButtons" unique_id=1669322748]
 layout_mode = 2
-disabled = true
 text = "AUDIO"
 
 [node name="BackButton" type="Button" parent="MenuCenter/OptionsButtons" unique_id=454305066]
@@ -87,6 +87,9 @@ text = "BACK"
 layout_mode = 2
 
 [node name="DebugSettingsMenu" parent="MenuCenter" unique_id=1749781437 instance=ExtResource("5_debug")]
+layout_mode = 2
+
+[node name="AudioSettingsMenu" parent="MenuCenter" instance=ExtResource("6_audio")]
 layout_mode = 2
 
 [node name="VersionLabel" type="Label" parent="." unique_id=1107509517]
