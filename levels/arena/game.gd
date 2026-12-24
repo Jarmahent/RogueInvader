@@ -10,6 +10,10 @@ const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
 const SATELLITE_SCENE := preload("res://entities/satellite/satellite.tscn")
 const HEALTH_PICKUP_SCENE := preload("res://entities/health_pickup/health_pickup.tscn")
 const RETRO_VIEWPORT_SCRIPT = preload("res://levels/arena/retro_viewport.gd")
+const MIN_ZOOM := 0.7
+const MAX_ZOOM := 1.0
+const ZOOM_STEP := 0.05
+const ZOOM_SPEED := 1.5
 
 # The Inspector supplies the asteroid scene and sets the timing and cap.
 @export var asteroid_scene: PackedScene
@@ -42,6 +46,7 @@ var run_finished: bool = false
 var projectile_speed_upgrades: int = 0
 var stamina_upgrades: int = 0
 var world: Node2D
+var _target_zoom := MAX_ZOOM
 
 @onready var market = $Market
 @onready var sound_effects = $SoundEffects
@@ -87,6 +92,18 @@ func _ready() -> void:
 		await get_tree().create_timer(interval, false).timeout
 
 
+func _input(event: InputEvent) -> void:
+	if run_finished or not event is InputEventMouseButton or not event.pressed:
+		return
+	if event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+
+	var direction := 1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+	var amount: float = event.factor if event.factor > 0.0 else 1.0
+	_target_zoom = clampf(_target_zoom + direction * ZOOM_STEP * amount, MIN_ZOOM, MAX_ZOOM)
+	get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
 	if run_finished:
 		return
@@ -94,6 +111,10 @@ func _process(delta: float) -> void:
 	if ship == null or ship.is_queued_for_deletion():
 		return
 	elapsed_time += delta
+	var camera: Camera2D = ship.camera
+	var target := Vector2.ONE * _target_zoom
+	if camera.zoom != target:
+		camera.zoom = Vector2.ONE * move_toward(camera.zoom.x, target.x, ZOOM_SPEED * delta)
 
 
 func get_difficulty() -> Dictionary:
@@ -106,8 +127,7 @@ func get_difficulty() -> Dictionary:
 
 
 func get_camera_world_rect() -> Rect2:
-	var screen_to_world := world.get_canvas_transform().affine_inverse()
-	return screen_to_world * world.get_viewport_rect()
+	return Drift.camera_world_rect(world)
 
 
 func get_ship() -> Node:
