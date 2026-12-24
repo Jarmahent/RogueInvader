@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dk8bk5wupo6ij"]
 
 [sub_resource type="Shader" id="PlasmaIcon"]
 code = "shader_type canvas_item;
