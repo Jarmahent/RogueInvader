@@ -8,6 +8,7 @@ signal xp_changed(current: int, target: int)
 
 const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
 const SATELLITE_SCENE := preload("res://entities/satellite/satellite.tscn")
+const HEALTH_PICKUP_SCENE := preload("res://entities/health_pickup/health_pickup.tscn")
 const RETRO_VIEWPORT_SCRIPT = preload("res://levels/arena/retro_viewport.gd")
 
 # The Inspector supplies the asteroid scene and sets the timing and cap.
@@ -24,6 +25,8 @@ const RETRO_VIEWPORT_SCRIPT = preload("res://levels/arena/retro_viewport.gd")
 @export var cree_spawn_interval: float = 12.0
 @export var max_crees: int = 3
 @export_range(0.1, 600.0, 0.1) var satellite_interval: float = 10.0
+@export_range(0.1, 600.0, 0.1) var health_pickup_interval: float = 30.0
+@export var pickup_speed: float = 150.0
 
 var gold: int = 0
 var asteroids_destroyed: int = 0
@@ -54,12 +57,14 @@ func _ready() -> void:
 	player_ship.dash_started.connect(sound_effects.play_dash)
 	player_ship.shot_fired.connect(sound_effects.play_player_shot)
 	player_ship.damage_received.connect(sound_effects.play_player_hit)
+	player_ship.health_restored.connect(sound_effects.play_health_pickup)
 	DebugSettings.changed.connect(_on_debug_setting_changed)
 	player_ship.set_debug_god_mode(DebugSettings.god_mode)
 	player_ship.set_debug_infinite_stamina(DebugSettings.infinite_stamina)
 	_spawn_halons()
 	_spawn_crees()
-	_spawn_satellites()
+	_spawn_pickups(satellite_interval, spawn_satellite)
+	_spawn_pickups(health_pickup_interval, spawn_health_pickup)
 	await get_tree().create_timer(spawn_delay, false).timeout
 	while is_inside_tree():
 		var ship := get_ship()
@@ -180,26 +185,34 @@ func _drift_spawn_position(ship_position: Vector2, radius: float) -> Vector2:
 	return Vector2.INF
 
 
-# A separate clock keeps supply drops rare even at high asteroid spawn rates.
-func _spawn_satellites() -> void:
+# Each supply type has its own clock, independent of asteroid difficulty.
+func _spawn_pickups(interval: float, spawn: Callable) -> void:
 	while is_inside_tree() and not run_finished:
-		var delay := satellite_interval * randf_range(0.75, 1.25)
+		var delay := interval * randf_range(0.75, 1.25)
 		await get_tree().create_timer(delay, false).timeout
-		spawn_satellite()
+		spawn.call()
 
 
 func spawn_satellite() -> void:
+	_spawn_pickup(SATELLITE_SCENE)
+
+
+func spawn_health_pickup() -> void:
+	_spawn_pickup(HEALTH_PICKUP_SCENE)
+
+
+func _spawn_pickup(scene: PackedScene) -> void:
 	var ship := get_ship()
 	if run_finished or ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
 		return
-	var spawn_position := _drift_spawn_position(ship.global_position, Satellite.RADIUS)
+	var spawn_position := _drift_spawn_position(ship.global_position, FloatingPickup.RADIUS)
 	if not spawn_position.is_finite():
 		return
-	var satellite := SATELLITE_SCENE.instantiate() as Satellite
-	satellite.ship = ship
-	satellite.position = world.to_local(spawn_position)
-	satellite.velocity = Drift.velocity(Drift.MIN_SPEED, Drift.MAX_SPEED) * get_difficulty().velocity
-	world.add_child(satellite)
+	var pickup := scene.instantiate() as FloatingPickup
+	pickup.ship = ship
+	pickup.position = world.to_local(spawn_position)
+	pickup.velocity = Vector2.from_angle(randf_range(0.0, TAU)) * pickup_speed
+	world.add_child(pickup)
 
 
 func _create_asteroid(

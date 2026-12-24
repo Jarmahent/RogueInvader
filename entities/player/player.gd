@@ -7,6 +7,7 @@ signal stamina_changed(current_stamina: float, max_stamina: float)
 signal dash_started
 signal shot_fired
 signal damage_received
+signal health_restored
 signal temporary_weapon_changed(weapon: String, time_left: float)
 
 # Exported settings can be tuned in the Inspector. Speed is in pixels per
@@ -249,6 +250,15 @@ func activate_temporary_weapon(weapon: String, duration: float = 30.0) -> void:
 	temporary_weapon = weapon
 	weapon_time_left = duration
 	temporary_weapon_changed.emit(temporary_weapon, weapon_time_left)
+
+
+func heal(amount: int) -> bool:
+	if amount <= 0 or health <= 0 or health >= max_health or god_mode_active:
+		return false
+	health = mini(health + amount, max_health)
+	health_changed.emit(health, max_health)
+	health_restored.emit()
+	return true
 
 
 func upgrade_health(amount: int) -> void:
