@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/satellite/satellite.gd" id="1_satellite"]
+
+[sub_resource type="RectangleShape2D" id="Panels"]
+size = Vector2(38, 11)
+
+[sub_resource type="RectangleShape2D" id="Core"]
+size = Vector2(10, 16)
+
+[node name="Satellite" type="Area2D" groups=["satellites"]]
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+script = ExtResource("1_satellite")
+
+[node name="Panels" type="CollisionShape2D" parent="."]
+position = Vector2(0, 0.5)
+shape = SubResource("Panels")
+
+[node name="Core" type="CollisionShape2D" parent="."]
+shape = SubResource("Core")

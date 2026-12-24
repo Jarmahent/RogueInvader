@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[sub_resource type="Shader" id="PlasmaIcon"]
+code = "shader_type canvas_item;
+
+// Hide the white and gray checkerboard baked into the original plasma sprite.
+void fragment() {
+	if (min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.90) {
+		COLOR.a = 0.0;
+	}
+}
+"
+
+[resource]
+shader = SubResource("PlasmaIcon")

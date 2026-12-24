@@ -12,6 +12,10 @@ var stat_buttons: Array[Button] = []
 # therefore be done independently of the other.
 @onready var overlay: CenterContainer = $CenterContainerOverlay
 @onready var dimmer: ColorRect = $Dimmer
+@onready var menu_row: HBoxContainer = $CenterContainerOverlay/MenuOverlay
+@onready var menu_center: CenterContainer = $CenterContainerOverlay/MenuOverlay/MenuOverlay
+@onready var stats_panel: PanelContainer = $CenterContainerOverlay/MenuOverlay/StatsOverlay
+@onready var items_panel = $CenterContainerOverlay/MenuOverlay/ItemsPanel
 @onready var main_buttons: VBoxContainer = (
 		$CenterContainerOverlay/MenuOverlay/MenuOverlay/MainButtons
 )
@@ -49,6 +53,8 @@ func _ready() -> void:
 	pause_title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
 	controls_title.add_theme_font_override("font", MENU_BUTTON_STYLE.make_font())
 	_create_stat_rows()
+	get_viewport().size_changed.connect(_layout_pause_menu)
+	menu_row.minimum_size_changed.connect(_layout_pause_menu)
 	DebugSettings.changed.connect(_on_debug_setting_changed)
 
 	# We dont need to show the exit to desktop button on the web
@@ -82,6 +88,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_main_menu()
 		else:
 			_set_paused(not get_tree().paused)
+
+
+# Leave the buttons centered where possible. On smaller windows, let the grid
+# wrap first, then scale the whole menu below the minimum desktop resolution.
+func _layout_pause_menu() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var fit := minf(1.0, minf(viewport_size.x / 1024.0, viewport_size.y / 576.0))
+	var available := viewport_size / fit
+	var stats_width := stats_panel.get_combined_minimum_size().x
+	var controls_width := menu_center.get_combined_minimum_size().x
+	var gaps := 2.0 * menu_row.get_theme_constant("separation")
+	var space := available.x - stats_width - controls_width - gaps
+	var panel_width := minf(456.0, space - 40.0)
+	items_panel.custom_minimum_size = Vector2(panel_width, minf(750.0, available.y * 0.84))
+	overlay.scale = Vector2.ONE * fit
+	overlay.size = available
+	var shift := clampf(panel_width - stats_width, 0.0, space - panel_width - 40.0)
+	overlay.position.x = roundf(shift * fit * 0.5)
 
 
 func _create_stat_rows() -> void:
@@ -144,11 +170,15 @@ func _on_debug_setting_changed(_option: String, _enabled: bool) -> void:
 func _set_paused(paused: bool) -> void:
 	if paused:
 		_update_stats()
+		var ship = get_parent().get_ship()
+		items_panel.refresh(ship.items if is_instance_valid(ship) else null)
 
 	get_tree().paused = paused
 	overlay.visible = paused
 	dimmer.visible = paused
 	_show_main_menu()
+	if paused:
+		_layout_pause_menu()
 
 
 func _show_main_menu() -> void:

@@ -7,6 +7,7 @@ signal stage_completed(stage_number: int)
 signal xp_changed(current: int, target: int)
 
 const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
+const SATELLITE_SCENE := preload("res://entities/satellite/satellite.tscn")
 const RETRO_VIEWPORT_SCRIPT = preload("res://levels/arena/retro_viewport.gd")
 
 # The Inspector supplies the asteroid scene and sets the timing and cap.
@@ -22,6 +23,7 @@ const RETRO_VIEWPORT_SCRIPT = preload("res://levels/arena/retro_viewport.gd")
 @export var cree_spawn_delay: float = 15.0
 @export var cree_spawn_interval: float = 12.0
 @export var max_crees: int = 3
+@export_range(0.1, 600.0, 0.1) var satellite_interval: float = 10.0
 
 var gold: int = 0
 var asteroids_destroyed: int = 0
@@ -57,6 +59,7 @@ func _ready() -> void:
 	player_ship.set_debug_infinite_stamina(DebugSettings.infinite_stamina)
 	_spawn_halons()
 	_spawn_crees()
+	_spawn_satellites()
 	await get_tree().create_timer(spawn_delay, false).timeout
 	while is_inside_tree():
 		var ship := get_ship()
@@ -144,7 +147,6 @@ func _setup_retro_world() -> void:
 	$Starfield.reparent(world)
 
 
-# Choose a point in the opposite screen quadrant based on the ship's position.
 func spawn_asteroid() -> void:
 	var ship := get_ship()
 	if ship == null or ship.is_queued_for_deletion():
@@ -157,16 +159,15 @@ func spawn_asteroid() -> void:
 	var size_multiplier: float = ASTEROID_SCRIPT.SIZE_MULTIPLIERS[size_category]
 	var asteroid_radius := 30.0 * size_multiplier
 
-	var spawn_rect := get_camera_world_rect().grow(
-			-asteroid_radius - 20.0
-	)
+	var spawn_position := _drift_spawn_position(ship.global_position, asteroid_radius)
+	if spawn_position.is_finite():
+		_create_asteroid(size_category, spawn_position)
 
 
+func _drift_spawn_position(ship_position: Vector2, radius: float) -> Vector2:
+	var spawn_rect := get_camera_world_rect().grow(-radius - 20.0)
 	if spawn_rect.size.x <= 0.0 or spawn_rect.size.y <= 0.0:
-		return
-
-	var spawn_position := Vector2.ZERO
-	var found_position := false
+		return Vector2.INF
 
 	for attempt in range(20):
 		var candidate := Vector2(
@@ -174,17 +175,31 @@ func spawn_asteroid() -> void:
 				randf_range(spawn_rect.position.y, spawn_rect.end.y)
 		)
 
-		if candidate.distance_to(ship.global_position) >= (
-				180.0 + asteroid_radius
-		):
-			spawn_position = candidate
-			found_position = true
-			break
+		if candidate.distance_to(ship_position) >= 180.0 + radius:
+			return candidate
+	return Vector2.INF
 
-	if not found_position:
+
+# A separate clock keeps supply drops rare even at high asteroid spawn rates.
+func _spawn_satellites() -> void:
+	while is_inside_tree() and not run_finished:
+		var delay := satellite_interval * randf_range(0.75, 1.25)
+		await get_tree().create_timer(delay, false).timeout
+		spawn_satellite()
+
+
+func spawn_satellite() -> void:
+	var ship := get_ship()
+	if run_finished or ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
 		return
-		
-	_create_asteroid(size_category, spawn_position)
+	var spawn_position := _drift_spawn_position(ship.global_position, Satellite.RADIUS)
+	if not spawn_position.is_finite():
+		return
+	var satellite := SATELLITE_SCENE.instantiate() as Satellite
+	satellite.ship = ship
+	satellite.position = world.to_local(spawn_position)
+	satellite.velocity = Drift.velocity(Drift.MIN_SPEED, Drift.MAX_SPEED) * get_difficulty().velocity
+	world.add_child(satellite)
 
 
 func _create_asteroid(
@@ -321,6 +336,9 @@ func _spawn_crees() -> void:
 func _register_enemy(body: Node) -> void:
 	body.add_to_group("enemies")
 	var enemy: Enemy = body.get_node("Enemy")
+	var ship := get_ship()
+	if ship != null:
+		enemy.player_items = ship.items
 	enemy.damage_taken.connect(_on_enemy_damaged)
 	enemy.destroyed.connect(_on_enemy_destroyed)
 	enemy.xp_awarded.connect(_on_xp_awarded)

@@ -42,6 +42,8 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 
 	ship.stamina_changed.connect(_on_stamina_changed)
+	ship.items.collected.connect(_on_item_collected)
+	$PickupTimer.timeout.connect($Pickup.hide)
 	stamina_bar.max_value = ship.max_stamina
 	_on_stamina_changed(ship.stamina, ship.max_stamina)
 	game.xp_changed.connect(_on_xp_changed)
@@ -86,6 +88,17 @@ func _update_fps_visibility() -> void:
 	fps_label.visible = VideoSettings.applied["show_fps"]
 	if fps_label.visible:
 		fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+
+
+func _on_item_collected(id: StringName, stacks: int) -> void:
+	var item: Dictionary = ItemCatalog.ITEMS[id]
+	var tier: Dictionary = ItemCatalog.TIERS[item.rarity]
+	var effect: String = ship.items.effect_text(id)
+	$InfoPanel/Items.show_stack(id, stacks, effect)
+	$Pickup.text = "%s  /  %s\n%s" % [tier.name, item.name, effect]
+	$Pickup.modulate = tier.color
+	$Pickup.show()
+	$PickupTimer.start()
 
 
 func _format_time(time_seconds: float) -> String:

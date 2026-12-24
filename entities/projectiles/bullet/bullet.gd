@@ -13,7 +13,8 @@ const EXPLOSION_PARTICLE_MIN_RADIUS_RATIO := 0.2
 
 var velocity: Vector2 = Vector2.ZERO
 var time_alive: float = 0.0
-var has_hit: bool = false
+var pierces_left: int = 0
+var _pierced: Dictionary[int, bool] = {}
 
 @onready var impact_particles: CPUParticles2D = $ImpactParticles
 
@@ -38,26 +39,30 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-3, -5), Vector2(6, 10)), Color.WHITE)
 
 
-# Only bodies with take_damage can consume a shot. Set has_hit before
-# dealing damage to guard against another overlap before queue_free runs.
+# Piercing spends one stack per distinct body and never resets the lifetime.
 func _on_body_entered(body: Node2D) -> void:
-	if has_hit:
+	if is_queued_for_deletion() or body.is_queued_for_deletion():
+		return
+	if not body.has_method("take_damage"):
 		return
 
-	if body.has_method("take_damage"):
-		has_hit = true
-		match projectile_kind:
-			"explosive":
-				_detonate(body)
-			"poison":
-				_apply_damage(body, damage)
-				var enemy: Enemy = body.get_node_or_null("Enemy")
-				if enemy != null:
-					enemy.apply_poison(5.0, 2.0)
-				queue_free()
-			_:
-				_apply_damage(body, damage)
-				queue_free()
+	var id := body.get_instance_id()
+	if _pierced.has(id):
+		return
+	if pierces_left > 0:
+		_pierced[id] = true
+		pierces_left -= 1
+	else:
+		queue_free()
+
+	if projectile_kind == "explosive":
+		_detonate(body)
+		return
+	_apply_damage(body, damage)
+	if projectile_kind == "poison":
+		var enemy: Enemy = body.get_node_or_null("Enemy")
+		if enemy != null:
+			enemy.apply_poison(5.0, 2.0)
 
 
 func _apply_damage(body: Node, amount: int) -> void:
@@ -81,19 +86,24 @@ func _detonate(impact_body: Node2D) -> void:
 	)
 		_apply_damage(enemy_body, hit_damage)
 
-	impact_particles.reparent(get_parent(), true)
-	impact_particles.global_position = global_position
-	impact_particles.scale = Vector2.ONE
-	impact_particles.direction = Vector2.RIGHT
-	impact_particles.spread = 180.0
-	impact_particles.lifetime = EXPLOSION_PARTICLE_LIFETIME
-	impact_particles.initial_velocity_min = (
+	# Leave a separate burst at each impact while the projectile continues.
+	var burst := impact_particles
+	if is_queued_for_deletion():
+		burst.reparent(get_parent(), true)
+	else:
+		burst = impact_particles.duplicate() as CPUParticles2D
+		get_parent().add_child(burst)
+	burst.global_position = global_position
+	burst.scale = Vector2.ONE
+	burst.direction = Vector2.RIGHT
+	burst.spread = 180.0
+	burst.lifetime = EXPLOSION_PARTICLE_LIFETIME
+	burst.initial_velocity_min = (
 			EXPLOSION_VISUAL_RADIUS * EXPLOSION_PARTICLE_MIN_RADIUS_RATIO
 			/ EXPLOSION_PARTICLE_LIFETIME
 	)
-	impact_particles.initial_velocity_max = (
+	burst.initial_velocity_max = (
 			EXPLOSION_VISUAL_RADIUS / EXPLOSION_PARTICLE_LIFETIME
 	)
-	impact_particles.finished.connect(impact_particles.queue_free)
-	impact_particles.emitting = true
-	queue_free()
+	burst.finished.connect(burst.queue_free)
+	burst.emitting = true

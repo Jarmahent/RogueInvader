@@ -65,6 +65,7 @@ const SHOTGUN_FIRE_INTERVAL := 0.14
 @onready var thruster: CPUParticles2D = $Thruster
 @onready var explosion: CPUParticles2D = $Explosion
 @onready var camera: Camera2D = $Camera2D
+@onready var items: RunItems = $Items
 
 
 func _ready() -> void:
@@ -216,6 +217,7 @@ func _fire_bullet(direction: float, speed: float, damage: int, kind: String) -> 
 	var bullet = bullet_scene.instantiate()
 	bullet.damage = damage
 	bullet.projectile_kind = kind
+	items.configure_bullet(bullet)
 	if kind == "explosive":
 		bullet.scale = Vector2(1.8, 1.8)
 		bullet.modulate = Color(1.0, 0.5, 0.12)

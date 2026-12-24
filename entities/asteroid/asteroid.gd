@@ -8,8 +8,8 @@ enum SizeCategory { TINY, SMALL, MEDIUM, LARGE }
 
 const SIZE_MULTIPLIERS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 
-@export var min_drift_speed: float = 40.0
-@export var max_drift_speed: float = 300.0
+@export var min_drift_speed: float = Drift.MIN_SPEED
+@export var max_drift_speed: float = Drift.MAX_SPEED
 @export var size_category: SizeCategory = SizeCategory.LARGE
 @export_range(0.0, 1.0, 0.01) var no_split_chance: float = 0.2
 @export var damage_per_speed: float = 0.1
@@ -44,9 +44,7 @@ func _ready() -> void:
 	enemy.destroyed.connect(_on_destroyed)
 
 	# Randomize both the initial direction and the initial speed.
-	var direction := Vector2.from_angle(randf_range(0.0, TAU))
-	var speed := randf_range(min_drift_speed, max_drift_speed)
-	linear_velocity = direction * speed
+	linear_velocity = Drift.velocity(min_drift_speed, max_drift_speed)
 
 
 # Cancel the asteroid's rotation on the bar and keep it centered below
@@ -90,16 +88,10 @@ func take_damage(amount: int) -> void:
 
 
 func take_projectile_damage(amount: int) -> void:
-	var should_split := (
-			enemy.health > 0
-			and amount >= enemy.health
-			and size_category > SizeCategory.TINY
-			and no_split_chance < 1.0
-			and randf() >= no_split_chance
-	)
-	var fragment_health := ceili(enemy.max_health / 2.0)
-	enemy.take_damage(amount)
-	if should_split:
+	if not enemy.take_damage(amount):
+		return
+	if size_category > SizeCategory.TINY and no_split_chance < 1.0 and randf() >= no_split_chance:
+		var fragment_health := ceili(enemy.max_health / 2.0)
 		split_requested.emit(size_category - 1, fragment_health, global_position, linear_velocity)
 
 

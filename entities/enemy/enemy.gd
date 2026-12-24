@@ -8,9 +8,10 @@ signal damage_taken(amount: int)
 
 @export var max_health: int = 30
 @export var xp_reward: int = 1
-@export var offscreen_despawn_delay: float = 5.0
+@export var offscreen_despawn_delay: float = Drift.DESPAWN_DELAY
 
 var health: int
+var player_items: RunItems
 var time_offscreen: float = 0.0
 var poison_time_left: float = 0.0
 var poison_damage_per_second: float = 0.0
@@ -59,10 +60,13 @@ func set_max_health(amount: int) -> void:
 	health_bar.value = health
 
 
-func take_damage(amount: int) -> void:
+# Report a kill after all modifiers so a critical projectile can split an asteroid.
+func take_damage(amount: int) -> bool:
 	if health <= 0 or amount <= 0:
-		return
+		return false
 
+	if is_instance_valid(player_items):
+		amount = player_items.modify_damage(amount)
 	var previous_health := health
 	health = maxi(health - amount, 0)
 	health_bar.value = health
@@ -72,19 +76,14 @@ func take_damage(amount: int) -> void:
 		destroyed.emit()
 		xp_awarded.emit(xp_reward)
 		body.queue_free()
+		return true
+	return false
 
 
 # The margin accounts for the enemy's visible size outside the camera bounds.
 func update_offscreen_time(delta: float, margin: float) -> bool:
-	var screen_to_world := body.get_canvas_transform().affine_inverse()
-	var visible_rect: Rect2 = screen_to_world * body.get_viewport_rect()
-
-	if visible_rect.grow(margin).has_point(body.global_position):
-		time_offscreen = 0.0
-	else:
-		time_offscreen += delta
-		if time_offscreen >= offscreen_despawn_delay:
-			body.queue_free()
-			return true
-
+	time_offscreen = Drift.offscreen_time(body, margin, time_offscreen, delta)
+	if time_offscreen >= offscreen_despawn_delay:
+		body.queue_free()
+		return true
 	return false
