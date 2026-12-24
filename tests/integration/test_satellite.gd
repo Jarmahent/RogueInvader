@@ -21,7 +21,7 @@ func heart(rare: bool):
 func test_panel_contact_grants_exactly_one_item_without_interrupting_play() -> void:
 	ship.activate_temporary_weapon("shotgun")
 	var pickup = satellite()
-	pickup.position = ship.position + Vector2(29, 0)
+	pickup.position = ship.position + Vector2(39, 0)
 	await ticks(5)
 	assert_true(not is_instance_valid(pickup), "Satellite was not consumed")
 	assert_eq(items.count(ItemCatalog.PLASMA), 1)
@@ -65,6 +65,7 @@ func test_common_heart_restores_ten_and_updates_hud_once() -> void:
 	ship.upgrade_health(50)
 	ship.take_damage(45)
 	var pickup = heart(false)
+	pickup.position = ship.position + Vector2(35, 0)
 	await ticks(5)
 	assert_true(not is_instance_valid(pickup), "Heart stayed after healing")
 	assert_eq(ship.health, 25)

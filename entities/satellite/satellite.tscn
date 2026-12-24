@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://entities/satellite/satellite.gd" id="1_satellite"]
 
 [sub_resource type="RectangleShape2D" id="Panels"]
-size = Vector2(38, 11)
+size = Vector2(58, 31)
 
 [sub_resource type="RectangleShape2D" id="Core"]
-size = Vector2(10, 16)
+size = Vector2(30, 36)
 
 [node name="Satellite" type="Area2D" groups=["satellites"]]
 collision_layer = 0

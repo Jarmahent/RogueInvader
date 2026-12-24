@@ -32,14 +32,18 @@ func _process(delta: float) -> void:
 		return
 	var active_delta := minf(delta, poison_time_left)
 	poison_time_left -= active_delta
+	if is_zero_approx(poison_time_left):
+		poison_time_left = 0.0
 	poison_damage_fraction += poison_damage_per_second * active_delta
-	var damage := floori(poison_damage_fraction)
+	# Avoid losing the last point to floating-point drift at expiry.
+	var damage := floori(poison_damage_fraction + 0.000001)
 	if damage > 0:
 		poison_damage_fraction -= damage
 		take_damage(damage)
 	if health <= 0:
 		return
 	if poison_time_left == 0.0:
+		poison_damage_per_second = 0.0
 		poison_damage_fraction = 0.0
 		health_bar.add_theme_stylebox_override("fill", original_health_fill)
 

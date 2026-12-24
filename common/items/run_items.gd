@@ -9,6 +9,8 @@ const FIRST_CRIT_BONUS := 0.01
 const PENETRATING_LIFETIME := 2.5
 const REACTION_BASE_DAMAGE := 10
 const REACTION_COOLDOWN := 15.0
+const BOOSTER_DISTANCE := 2
+const BOOSTER_CAP := 50
 
 var critical_chance: float = 0.0
 var _stacks: Dictionary[StringName, int] = {}
@@ -41,6 +43,10 @@ func collected_ids() -> Array[StringName]:
 	return _stacks.keys()
 
 
+func dash_distance_bonus() -> int:
+	return mini(count(ItemCatalog.BOOSTER) * BOOSTER_DISTANCE, BOOSTER_CAP)
+
+
 func modify_damage(amount: int) -> int:
 	if critical_chance > 0.0 and randf() < critical_chance:
 		return amount * 2
@@ -56,6 +62,8 @@ func configure_bullet(bullet: Area2D) -> void:
 
 func effect_text(id: StringName) -> String:
 	match id:
+		ItemCatalog.BOOSTER:
+			return "+%d dash distance" % dash_distance_bonus()
 		ItemCatalog.PLASMA:
 			return "%.2f%% critical chance" % (critical_chance * 100.0)
 		ItemCatalog.PENETRATION:

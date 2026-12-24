@@ -51,9 +51,22 @@ func test_explosive_round_scales_damage() -> void:
 	assert_eq(bullet.projectile_kind, "explosive")
 
 
-func test_poison_uses_fixed_direct_damage() -> void:
-	ship.bullet_damage = 20
-	assert_eq(fire("poison").damage, 3)
+func test_temporary_rounds_use_current_damage_and_speed() -> void:
+	var original = fire("poison")
+	ship.bullet_damage = 30
+	ship.bullet_speed = 1150.0
+	var poison = fire("poison")
+	assert_eq([original.damage, original.poison_damage_per_second], [3, 2.0])
+	assert_eq([poison.damage, poison.poison_damage_per_second], [9, 6.0])
+	assert_eq(poison.velocity.length(), 1150.0)
+	var explosive = fire("explosive")
+	assert_eq(explosive.damage, 45)
+	assert_eq(explosive.velocity.length(), 1150.0)
+	fire("shotgun")
+	for index in 6:
+		var pellet = world.get_child(-1 - index)
+		assert_eq(pellet.damage, 11)
+		assert_almost_eq(pellet.velocity.length(), 1150.0, 0.001)
 
 
 func test_weapon_fire_intervals() -> void:

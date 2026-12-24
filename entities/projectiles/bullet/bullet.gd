@@ -14,6 +14,7 @@ const EXPLOSION_PARTICLE_MIN_RADIUS_RATIO := 0.2
 var velocity: Vector2 = Vector2.ZERO
 var time_alive: float = 0.0
 var pierces_left: int = 0
+var poison_damage_per_second := 0.0
 var _pierced: Dictionary[int, bool] = {}
 
 @onready var impact_particles: CPUParticles2D = $ImpactParticles
@@ -62,7 +63,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if projectile_kind == "poison":
 		var enemy: Enemy = body.get_node_or_null("Enemy")
 		if enemy != null:
-			enemy.apply_poison(5.0, 2.0)
+			enemy.apply_poison(5.0, poison_damage_per_second)
 
 
 func _apply_damage(body: Node, amount: int) -> void:

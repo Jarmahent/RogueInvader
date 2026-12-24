@@ -72,6 +72,31 @@ func test_invalid_or_unearned_choice_cannot_spend_upgrade() -> void:
 	assert_eq(ship.max_health, 20)
 
 
+func test_poison_inherits_market_upgrades_before_and_during_effect() -> void:
+	open_market(3)
+	for choice in ["damage", "speed", "weapon_poison"]:
+		game.market.upgrade_requested.emit(choice)
+		await ticks(3)
+	ship.shoot()
+	var bullet = game.world.get_child(-1)
+	assert_almost_eq(bullet.velocity.length(), 750.0, 0.001)
+	var body = target(Vector2(300, 0))
+	bullet._on_body_entered(body)
+	assert_eq(body.enemy.health, 196)
+	for frame in 300:
+		body.enemy._process(1.0 / 60.0)
+	assert_eq(body.enemy.health, 182)
+	open_market(2)
+	game.market.upgrade_requested.emit("damage")
+	await ticks(3)
+	game.market.upgrade_requested.emit("speed")
+	ship.shoot()
+	var upgraded = game.world.get_child(-1)
+	assert_almost_eq(upgraded.velocity.length(), 850.0, 0.001)
+	assert_eq(upgraded.damage, 5)
+	assert_almost_eq(upgraded.poison_damage_per_second, 3.6, 0.001)
+
+
 func test_temporary_upgrade_does_not_remove_inventory() -> void:
 	items.collect(ItemCatalog.PENETRATION)
 	open_market()

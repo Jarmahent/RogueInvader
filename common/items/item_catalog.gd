@@ -5,6 +5,7 @@ extends RefCounted
 enum Rarity { COMMON, RARE, ULTRA_RARE }
 
 const PLASMA := &"uranium_tipped_plasma"
+const BOOSTER := &"upgraded_booster"
 const PENETRATION := &"penetrating_bullet"
 const REACTION := &"evasive_reaction"
 
@@ -15,6 +16,11 @@ const TIERS := {
 }
 
 const ITEMS := {
+	BOOSTER: {
+		"name": "Upgraded Booster",
+		"rarity": Rarity.COMMON,
+		"icon": preload("res://common/items/icons/upgraded-booster.png"),
+	},
 	PLASMA: {
 		"name": "Uranium Tipped Plasma",
 		"rarity": Rarity.COMMON,

@@ -59,6 +59,28 @@ func test_dash_spends_once_then_restores_drift() -> void:
 	assert_true(ship.stamina > 75.0, "Stamina did not regenerate")
 
 
+func _measure_dash() -> float:
+	var start: Vector2 = ship.position
+	Input.action_press("dash")
+	await ticks(2)
+	Input.action_release("dash")
+	await ticks(12)
+	return start.distance_to(ship.position)
+
+
+func test_booster_caps_distance_but_keeps_stacking() -> void:
+	var base := await _measure_dash()
+	items.collect(ItemCatalog.BOOSTER)
+	assert_almost_eq(await _measure_dash(), base + 2.0, 0.01)
+	for stack in 24:
+		items.collect(ItemCatalog.BOOSTER)
+	assert_almost_eq(await _measure_dash(), base + 50.0, 0.01)
+	items.collect(ItemCatalog.BOOSTER)
+	assert_eq(items.count(ItemCatalog.BOOSTER), 26)
+	assert_eq(items.effect_text(ItemCatalog.BOOSTER), "+50 dash distance")
+	assert_almost_eq(await _measure_dash(), base + 50.0, 0.01)
+
+
 func test_dash_requires_stamina() -> void:
 	ship.stamina = 10.0
 	Input.action_press("dash")

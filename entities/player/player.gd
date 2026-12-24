@@ -43,6 +43,7 @@ signal temporary_weapon_changed(weapon: String, time_left: float)
 var dash_time_left: float = 0.0
 var dash_direction := Vector2.ZERO
 var pre_dash_velocity := Vector2.ZERO
+var _dash_bonus_distance := 0.0
 var health: int
 var fire_cooldown: float = 0.0
 var damage_protection_remaining = 0.0
@@ -125,6 +126,7 @@ func _physics_process(delta: float) -> void:
 			pre_dash_velocity = Vector2.ZERO
 
 		dash_time_left = dash_duration
+		_dash_bonus_distance = items.dash_distance_bonus()
 		dash_started.emit()
 
 	var is_thrusting := dash_time_left <= 0.0 and Input.is_action_pressed("thrust")
@@ -134,7 +136,10 @@ func _physics_process(delta: float) -> void:
 	# thrust and speed cap apply only outside the dash.
 	if dash_time_left > 0.0:
 		var boost_fraction := dash_time_left / dash_duration
-		velocity = pre_dash_velocity + dash_direction * dash_boost * boost_fraction
+		# Integrate the bonus over the same deceleration curve, including partial ticks.
+		var next_fraction := maxf(dash_time_left - delta, 0.0) / dash_duration
+		var bonus_speed := _dash_bonus_distance * (boost_fraction ** 2 - next_fraction ** 2) / delta
+		velocity = pre_dash_velocity + dash_direction * (dash_boost * boost_fraction + bonus_speed)
 	else:
 		if is_thrusting:
 			var forward := Vector2.UP.rotated(rotation)
@@ -199,7 +204,7 @@ func shoot() -> void:
 					"explosive"
 			)
 		"poison":
-			_fire_bullet(global_rotation, bullet_speed, 3, "poison")
+			_fire_bullet(global_rotation, bullet_speed, maxi(roundi(bullet_damage * 0.3), 1), "poison")
 		"shotgun":
 			for pellet in range(6):
 				var spread := deg_to_rad(-22.5 + pellet * 9.0)
@@ -223,6 +228,8 @@ func _fire_bullet(direction: float, speed: float, damage: int, kind: String) -> 
 		bullet.scale = Vector2(1.8, 1.8)
 		bullet.modulate = Color(1.0, 0.5, 0.12)
 	elif kind == "poison":
+		# Snapshot the full stat before rounding the smaller impact damage.
+		bullet.poison_damage_per_second = bullet_damage * 0.2
 		bullet.scale = Vector2(1.2, 1.2)
 		bullet.modulate = Color(0.32, 0.95, 0.18)
 	get_parent().add_child(bullet)
