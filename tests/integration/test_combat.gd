@@ -30,11 +30,12 @@ func test_repeated_overlap_neither_spends_a_pierce_nor_resets_lifetime() -> void
 
 func test_poison_stops_after_five_seconds_and_restores_bar() -> void:
 	var body = target(Vector2(200, 0))
-	shot("poison")._on_body_entered(body)
+	shot()._on_body_entered(body)
+	body.enemy.apply_poison(5.0, 2.0)
 	var enemy = body.enemy
-	enemy._process(4.5)
+	enemy._physics_process(4.5)
 	assert_eq(enemy.health, 181)
-	enemy._process(3.0)
+	enemy._physics_process(3.0)
 	assert_eq(enemy.health, 180)
 	assert_eq(enemy.health_bar.get_theme_stylebox("fill"), enemy.original_health_fill)
 
@@ -42,9 +43,10 @@ func test_poison_stops_after_five_seconds_and_restores_bar() -> void:
 func test_critical_poison_doubles_direct_hit_and_tick() -> void:
 	items.critical_chance = 1.0
 	var body = target(Vector2(200, 0))
-	shot("poison")._on_body_entered(body)
+	shot()._on_body_entered(body)
+	body.enemy.apply_poison(5.0, 2.0)
 	assert_eq(body.enemy.health, 180)
-	body.enemy._process(0.5)
+	body.enemy._physics_process(0.5)
 	assert_eq(body.enemy.health, 178)
 
 
@@ -137,3 +139,91 @@ func test_overkill_and_duplicate_hits_do_not_inflate_run_stats() -> void:
 	body.take_damage(500)
 	assert_eq(game.total_damage_dealt, 200)
 	assert_eq(game.total_enemies_killed, 1)
+
+
+func test_fast_rounds_hit_tiny_asteroid_at_every_tick_offset() -> void:
+	game._create_asteroid(0, Vector2(0, -200), 10000)
+	var rock = first("asteroids")
+	rock.freeze = true
+	await ticks(3)
+	for speed in [650, 2450, 3050, 4050]:
+		var before: int = rock.enemy.health
+		for phase in 40:
+			var bullet = shot()
+			bullet.position = Vector2(0, -24 - phase / 40.0 * speed / 60.0)
+			bullet.velocity = Vector2.UP * speed
+		await ticks(22)
+		assert_eq(before - rock.enemy.health, 400, "Speed %d" % speed)
+
+
+func test_fast_piercing_shot_resolves_nearest_first_including_spawn_overlap() -> void:
+	var far = target(Vector2(320, 0))
+	var near = target(Vector2(220, 0))
+	var start = target(Vector2(120, 0))
+	await ticks(2)
+	items.collect(ItemCatalog.PENETRATION)
+	var bullet = shot()
+	bullet.position = start.position
+	bullet.velocity = Vector2(18000, 0)
+	await ticks(3)
+	assert_eq([start.enemy.health, near.enemy.health, far.enemy.health], [190, 190, 200])
+
+
+func test_poison_refresh_keeps_fraction_and_disables_idle_processing() -> void:
+	var enemy: Enemy = target(Vector2(200, 0)).enemy
+	assert_false(enemy.is_physics_processing())
+	enemy.apply_poison(1.0, 2.0)
+	assert_true(enemy.is_physics_processing())
+	enemy._physics_process(0.25)
+	enemy.apply_poison(1.0, 1.0)
+	enemy._physics_process(0.75)
+	assert_eq(enemy.health, 198)
+	enemy._physics_process(0.25)
+	assert_false(enemy.is_physics_processing())
+	assert_eq(enemy.poison_damage_fraction, 0.0)
+
+
+func test_secondary_damage_cannot_duplicate_kill_rewards() -> void:
+	var enemy: Enemy = target(Vector2(200, 0)).enemy
+	enemy.damage_taken.connect(func(_lost): enemy.take_damage(500), CONNECT_ONE_SHOT)
+	enemy.take_damage(10)
+	assert_eq([game.total_damage_dealt, game.total_enemies_killed, game.xp], [200, 1, 1])
+
+
+func test_splash_splits_but_poison_and_reaction_do_not() -> void:
+	for source in [Enemy.Source.POISON, Enemy.Source.REACTION, Enemy.Source.SPLASH]:
+		game._create_asteroid(1, Vector2(100 * (source + 1), 0))
+		var rock = game.world.get_child(-1)
+		rock.no_split_chance = 0.0
+		rock.enemy.take_damage(100, source)
+	await ticks(3)
+	assert_eq(get_tree().get_node_count_in_group("asteroids"), 2)
+	assert_eq(game.total_enemies_killed, 3)
+
+
+func test_fast_explosive_round_detonates_at_contact_and_releases_emitter() -> void:
+	var body = target(Vector2(250, 0))
+	var behind = target(Vector2(350, 0))
+	await ticks(2)
+	var bullet = shot("explosive")
+	assert_false(bullet.has_node("ImpactParticles"))
+	bullet.position = Vector2(120, 0)
+	bullet.velocity = Vector2(15000, 0)
+	await ticks(3)
+	assert_eq([body.enemy.health, behind.enemy.health], [190, 200])
+	assert_true(game.world.has_node("ImpactParticles"))
+	await ticks(60)
+	assert_false(game.world.has_node("ImpactParticles"))
+
+
+func test_fast_round_grazes_a_moving_target_without_hitting_outside_lane() -> void:
+	var moving = target(Vector2(225, 21))
+	moving.speed = 60
+	var outside = target(Vector2(330, -35))
+	await ticks(2)
+	items.collect(ItemCatalog.PENETRATION)
+	var bullet = shot()
+	bullet.position = Vector2(120, 0)
+	bullet.velocity = Vector2(18000, 0)
+	await ticks(3)
+	assert_eq([moving.enemy.health, outside.enemy.health], [190, 200])

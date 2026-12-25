@@ -1,6 +1,6 @@
 extends RigidBody2D
 # The physics engine moves and rotates this body. This script handles its
-# initial drift, screen wrapping, health, and contact damage.
+# initial drift, offscreen cleanup, health, and contact damage.
 
 signal split_requested(category: int, max_health: int, position: Vector2, velocity: Vector2)
 
@@ -42,6 +42,7 @@ func _ready() -> void:
 		starting_health = inherited_max_health
 	enemy.set_max_health(starting_health)
 	enemy.destroyed.connect(_on_destroyed)
+	enemy.hit_resolved.connect(_on_hit_resolved)
 
 	# Randomize both the initial direction and the initial speed.
 	linear_velocity = Drift.velocity(min_drift_speed, max_drift_speed)
@@ -88,7 +89,11 @@ func take_damage(amount: int) -> void:
 
 
 func take_projectile_damage(amount: int) -> void:
-	if not enemy.take_damage(amount):
+	enemy.take_damage(amount, Enemy.Source.PROJECTILE)
+
+
+func _on_hit_resolved(source: Enemy.Source, _lost: int, lethal: bool) -> void:
+	if not lethal or source not in [Enemy.Source.PROJECTILE, Enemy.Source.SPLASH]:
 		return
 	if size_category > SizeCategory.TINY and no_split_chance < 1.0 and randf() >= no_split_chance:
 		var fragment_health := ceili(enemy.max_health / 2.0)
@@ -125,5 +130,6 @@ func _on_body_entered(body: Node) -> void:
 				and not body.is_in_group("halons")
 				and not body.is_in_group("crees")
 		):
-			take_damage(get_impact_damage(body.velocity))
-			body.take_damage(get_impact_damage(body.velocity))
+			var impact := get_impact_damage(body.velocity)
+			enemy.take_damage(impact, Enemy.Source.CONTACT)
+			body.take_damage(impact)

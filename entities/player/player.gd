@@ -10,6 +10,8 @@ signal damage_received
 signal health_restored
 signal temporary_weapon_changed(weapon: String, time_left: float)
 
+const WEAPONS := preload("res://entities/player/weapon_profiles.gd")
+
 # Exported settings can be tuned in the Inspector. Speed is in pixels per
 # second and acceleration is in pixels per second squared.
 @export var acceleration: float = 500.0
@@ -18,13 +20,21 @@ signal temporary_weapon_changed(weapon: String, time_left: float)
 @export var turn_speed: float = 4.0
 @export var damage_protection_duration: float = 0.75
 @export var bullet_scene: PackedScene
-@export var bullet_speed: float = 650.0
+@export var bullet_speed: float = 650.0:
+	get:
+		if not items:
+			return bullet_speed
+		return maxf(items.modifiers.value(&"projectile_speed", bullet_speed), 1.0)
 @export var fire_interval: float = 0.2
 @export var max_health: int = 10
 # Dash duration is in seconds. Boost is extra speed at the start of the dash.
 @export var dash_duration: float = 0.15
 @export var dash_boost: float = 1000.0
-@export var bullet_damage: int = 10
+@export var bullet_damage: int = 10:
+	get:
+		if not items:
+			return bullet_damage
+		return maxi(roundi(items.modifiers.value(&"projectile_damage", bullet_damage)), 1)
 
 # Cree uses these distances to choose when to retreat or approach.
 @export var cree_inner_range: float = 250.0
@@ -57,10 +67,6 @@ var max_stamina_before_infinite: float = 0.0
 var temporary_weapon: String = "normal"
 var weapon_time_left: float = 0.0
 
-const EXPLOSIVE_FIRE_INTERVAL := 0.42
-const POISON_FIRE_INTERVAL := 0.8
-const SHOTGUN_FIRE_INTERVAL := 0.14
-
 # The Muzzle child marks where bullets appear. @onready resolves it when
 # the ship and its children are ready.
 @onready var muzzle: Marker2D = $Muzzle
@@ -89,12 +95,11 @@ func _physics_process(delta: float) -> void:
 			temporary_weapon = "normal"
 			temporary_weapon_changed.emit(temporary_weapon, weapon_time_left)
 
-	if dash_time_left <= 0.0:
-		stamina = minf(
-				stamina + stamina_regen_rate * delta,
-				max_stamina
-		)
-		stamina_changed.emit(stamina, max_stamina)
+	if dash_time_left <= 0.0 and stamina < max_stamina:
+		var rate := items.modifiers.value(&"stamina_regen", stamina_regen_rate)
+		if rate > 0.0:
+			stamina = minf(stamina + rate * delta, max_stamina)
+			stamina_changed.emit(stamina, max_stamina)
 
 	# Count down temporary damage protection without going below zero.
 	damage_protection_remaining = maxf(
@@ -145,7 +150,7 @@ func _physics_process(delta: float) -> void:
 			var forward := Vector2.UP.rotated(rotation)
 			velocity += forward * acceleration * delta
 
-		velocity = velocity.limit_length(max_speed)
+		velocity = velocity.limit_length(maxf(items.modifiers.value(&"max_speed", max_speed), 0.0))
 
 	# Move once using the chosen velocity, then inspect this tick's contacts.
 	move_and_slide()
@@ -195,27 +200,12 @@ func shoot() -> void:
 	if bullet_scene == null:
 		return
 
-	match temporary_weapon:
-		"explosive":
-			_fire_bullet(
-					global_rotation,
-					bullet_speed,
-					roundi(bullet_damage * 1.5),
-					"explosive"
-			)
-		"poison":
-			_fire_bullet(global_rotation, bullet_speed, maxi(roundi(bullet_damage * 0.3), 1), "poison")
-		"shotgun":
-			for pellet in range(6):
-				var spread := deg_to_rad(-22.5 + pellet * 9.0)
-				_fire_bullet(
-						global_rotation + spread,
-						bullet_speed,
-						maxi(roundi(bullet_damage * 0.35), 1),
-						"shotgun"
-				)
-		_:
-			_fire_bullet(global_rotation, bullet_speed, bullet_damage, "normal")
+	var profile: Dictionary = WEAPONS.PROFILES[temporary_weapon]
+	var damage := maxi(roundi(bullet_damage * profile.damage), 1)
+	var speed := bullet_speed
+	for pellet in profile.pellets:
+		var offset: float = (pellet - (profile.pellets - 1) * 0.5) * profile.spacing
+		_fire_bullet(global_rotation + deg_to_rad(offset), speed, damage, temporary_weapon)
 	shot_fired.emit()
 
 
@@ -224,14 +214,11 @@ func _fire_bullet(direction: float, speed: float, damage: int, kind: String) -> 
 	bullet.damage = damage
 	bullet.projectile_kind = kind
 	items.configure_bullet(bullet)
-	if kind == "explosive":
-		bullet.scale = Vector2(1.8, 1.8)
-		bullet.modulate = Color(1.0, 0.5, 0.12)
-	elif kind == "poison":
-		# Snapshot the full stat before rounding the smaller impact damage.
-		bullet.poison_damage_per_second = bullet_damage * 0.2
-		bullet.scale = Vector2(1.2, 1.2)
-		bullet.modulate = Color(0.32, 0.95, 0.18)
+	var profile: Dictionary = WEAPONS.PROFILES[kind]
+	bullet.scale = Vector2.ONE * profile.scale
+	bullet.modulate = profile.color
+	# if kind == "poison":
+		# bullet.poison_damage_per_second = bullet_damage * profile.poison_factor
 	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.global_rotation = direction
@@ -240,19 +227,12 @@ func _fire_bullet(direction: float, speed: float, damage: int, kind: String) -> 
 
 
 func _get_current_fire_interval() -> float:
-	match temporary_weapon:
-		"explosive":
-			return EXPLOSIVE_FIRE_INTERVAL
-		"poison":
-			return POISON_FIRE_INTERVAL
-		"shotgun":
-			return SHOTGUN_FIRE_INTERVAL
-		_:
-			return fire_interval
+	var interval: float = WEAPONS.PROFILES[temporary_weapon].get("interval", fire_interval)
+	return maxf(items.modifiers.value(&"fire_interval", interval), 0.0)
 
 
 func activate_temporary_weapon(weapon: String, duration: float = 30.0) -> void:
-	if weapon not in ["explosive", "poison", "shotgun"]:
+	if weapon == "normal" or not WEAPONS.PROFILES.has(weapon) or duration <= 0.0:
 		return
 	temporary_weapon = weapon
 	weapon_time_left = duration
@@ -260,6 +240,9 @@ func activate_temporary_weapon(weapon: String, duration: float = 30.0) -> void:
 
 
 func heal(amount: int) -> bool:
+	if amount <= 0:
+		return false
+	amount = roundi(items.modifiers.value(&"healing", amount))
 	if amount <= 0 or health <= 0 or health >= max_health or god_mode_active:
 		return false
 	health = mini(health + amount, max_health)
@@ -348,6 +331,11 @@ func adjust_debug_stamina(amount: float) -> void:
 # it receives the final health change.
 func take_damage(amount: int) -> void:
 	if god_mode_active or health == 0 or damage_protection_remaining > 0.0:
+		return
+	if amount <= 0:
+		return
+	amount = roundi(items.modifiers.value(&"incoming_damage", amount))
+	if amount <= 0:
 		return
 	var previous_health := health
 	health = maxi(health - amount, 0)

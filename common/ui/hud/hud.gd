@@ -9,6 +9,9 @@ const LOW_HEALTH_THRESHOLD: float = 0.1
 const LOW_HEALTH_PULSE_PERIOD: float = 3.0
 const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
 
+var _last_weapon := ""
+var _last_seconds := -1
+var _last_fps := -1
 var last_health: int = -1
 var flash_time_left: float = 0.0
 var low_health: bool = false
@@ -54,18 +57,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	flash_time_left = maxf(flash_time_left - delta, 0.0)
-	damage_material.set_shader_parameter(
-			"flash_strength", DAMAGE_FLASH_STRENGTH * flash_time_left / DAMAGE_FLASH_DURATION
-	)
+	if flash_time_left > 0.0:
+		flash_time_left = maxf(flash_time_left - delta, 0.0)
+		damage_material.set_shader_parameter(
+				"flash_strength", DAMAGE_FLASH_STRENGTH * flash_time_left / DAMAGE_FLASH_DURATION
+		)
 
 	if low_health:
 		low_health_time += delta
 		var pulse := pow(maxf(sin(low_health_time * TAU / LOW_HEALTH_PULSE_PERIOD), 0.0), 4.0)
 		damage_material.set_shader_parameter("danger_strength", 0.08 + 0.17 * pulse)
-	else:
-		low_health_time = 0.0
-		damage_material.set_shader_parameter("danger_strength", 0.0)
 
 	timer_label.text = _format_time(game.elapsed_time)
 	if (
@@ -73,21 +74,25 @@ func _process(delta: float) -> void:
 			and not ship.is_queued_for_deletion()
 			and ship.temporary_weapon != "normal"
 	):
-		weapon_label.visible = true
-		weapon_label.text = "%s  %02ds" % [
-				ship.temporary_weapon.to_upper(),
-				ceili(ship.weapon_time_left),
-		]
-	else:
+		var seconds := ceili(ship.weapon_time_left)
+		if seconds != _last_seconds or _last_weapon != ship.temporary_weapon:
+			_last_seconds = seconds
+			_last_weapon = ship.temporary_weapon
+			weapon_label.show()
+			weapon_label.text = "%s  %02ds" % [_last_weapon.to_upper(), seconds]
+	elif weapon_label.visible:
 		weapon_label.hide()
-	if fps_label.visible:
-		fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+		_last_weapon = ""
+	if fps_label.visible and _last_fps != Engine.get_frames_per_second():
+		_last_fps = Engine.get_frames_per_second()
+		fps_label.text = "FPS: %d" % _last_fps
 
 
 func _update_fps_visibility() -> void:
 	fps_label.visible = VideoSettings.applied["show_fps"]
 	if fps_label.visible:
-		fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+		_last_fps = Engine.get_frames_per_second()
+		fps_label.text = "FPS: %d" % _last_fps
 
 
 func _on_item_collected(id: StringName, stacks: int) -> void:

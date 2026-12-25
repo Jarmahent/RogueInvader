@@ -1,6 +1,8 @@
 extends Node
 ## Keeps gameplay sounds alive when the entity that triggered them is removed.
 
+var _last_explosion_frame := -1
+
 @onready var dash: AudioStreamPlayer = $Dash
 @onready var player_shot: AudioStreamPlayer = $PlayerShot
 @onready var enemy_shot: AudioStreamPlayer = $EnemyShot
@@ -27,6 +29,11 @@ func play_player_hit() -> void:
 
 
 func play_explosion() -> void:
+	# Multiple kills in one frame would start identical, phase-aligned samples.
+	var frame := Engine.get_process_frames()
+	if frame == _last_explosion_frame:
+		return
+	_last_explosion_frame = frame
 	explosion.play()
 
 

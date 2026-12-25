@@ -52,13 +52,11 @@ func test_explosive_round_scales_damage() -> void:
 
 
 func test_temporary_rounds_use_current_damage_and_speed() -> void:
-	var original = fire("poison")
+	var original = fire("explosive")
 	ship.bullet_damage = 30
 	ship.bullet_speed = 1150.0
-	var poison = fire("poison")
-	assert_eq([original.damage, original.poison_damage_per_second], [3, 2.0])
-	assert_eq([poison.damage, poison.poison_damage_per_second], [9, 6.0])
-	assert_eq(poison.velocity.length(), 1150.0)
+	assert_eq(original.damage, 15)
+	assert_eq(original.velocity.length(), 650.0)
 	var explosive = fire("explosive")
 	assert_eq(explosive.damage, 45)
 	assert_eq(explosive.velocity.length(), 1150.0)
@@ -71,7 +69,7 @@ func test_temporary_rounds_use_current_damage_and_speed() -> void:
 
 func test_weapon_fire_intervals() -> void:
 	assert_eq(ship._get_current_fire_interval(), 0.2)
-	var intervals := {"explosive": 0.42, "poison": 0.8, "shotgun": 0.14}
+	var intervals := {"explosive": 0.42, "shotgun": 0.14}
 	for kind in intervals:
 		ship.activate_temporary_weapon(kind)
 		assert_eq(ship._get_current_fire_interval(), intervals[kind], kind)

@@ -5,6 +5,9 @@ extends Node
 signal xp_awarded(amount: int)
 signal destroyed
 signal damage_taken(amount: int)
+signal hit_resolved(source: Source, lost: int, lethal: bool)
+
+enum Source { GENERIC, PROJECTILE, SPLASH, POISON, REACTION, CONTACT }
 
 @export var max_health: int = 30
 @export var xp_reward: int = 1
@@ -17,17 +20,19 @@ var poison_time_left: float = 0.0
 var poison_damage_per_second: float = 0.0
 var poison_damage_fraction: float = 0.0
 var original_health_fill: StyleBox
+var _poison_fill: StyleBox
 
 @onready var body: Node2D = get_parent()
 @onready var health_bar: ProgressBar = $"../HealthBar"
 
 
 func _ready() -> void:
-	original_health_fill = health_bar.get_theme_stylebox("fill").duplicate()
+	set_physics_process(false)
+	original_health_fill = health_bar.get_theme_stylebox("fill")
 	set_max_health(max_health)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if poison_time_left <= 0.0:
 		return
 	var active_delta := minf(delta, poison_time_left)
@@ -39,22 +44,30 @@ func _process(delta: float) -> void:
 	var damage := floori(poison_damage_fraction + 0.000001)
 	if damage > 0:
 		poison_damage_fraction -= damage
-		take_damage(damage)
+		take_damage(damage, Source.POISON)
 	if health <= 0:
 		return
 	if poison_time_left == 0.0:
+		set_physics_process(false)
 		poison_damage_per_second = 0.0
 		poison_damage_fraction = 0.0
 		health_bar.add_theme_stylebox_override("fill", original_health_fill)
 
 
 func apply_poison(duration: float, damage_per_second: float) -> void:
+	if health <= 0 or duration <= 0 or damage_per_second <= 0:
+		return
+	var active := poison_time_left > 0
 	poison_time_left = maxf(poison_time_left, duration)
 	poison_damage_per_second = maxf(poison_damage_per_second, damage_per_second)
-	var poison_fill := original_health_fill.duplicate() as StyleBox
-	if poison_fill is StyleBoxFlat:
-		poison_fill.bg_color = Color(0.35, 0.95, 0.12)
-	health_bar.add_theme_stylebox_override("fill", poison_fill)
+	if active:
+		return
+	set_physics_process(true)
+	if _poison_fill == null:
+		_poison_fill = original_health_fill.duplicate()
+		if _poison_fill is StyleBoxFlat:
+			_poison_fill.bg_color = Color(0.35, 0.95, 0.12)
+	health_bar.add_theme_stylebox_override("fill", _poison_fill)
 
 
 func set_max_health(amount: int) -> void:
@@ -65,7 +78,7 @@ func set_max_health(amount: int) -> void:
 
 
 # Report a kill after all modifiers so a critical projectile can split an asteroid.
-func take_damage(amount: int) -> bool:
+func take_damage(amount: int, source: Source = Source.GENERIC) -> bool:
 	if health <= 0 or amount <= 0:
 		return false
 
@@ -74,9 +87,13 @@ func take_damage(amount: int) -> bool:
 	var previous_health := health
 	health = maxi(health - amount, 0)
 	health_bar.value = health
-	damage_taken.emit(previous_health - health)
+	var lost := previous_health - health
+	# Capture before callbacks so a secondary hit cannot award the same kill twice.
+	var lethal := health == 0
+	damage_taken.emit(lost)
+	hit_resolved.emit(source, lost, lethal)
 
-	if health == 0:
+	if lethal:
 		destroyed.emit()
 		xp_awarded.emit(xp_reward)
 		body.queue_free()

@@ -11,10 +11,6 @@ func test_one_kill_awards_xp_once() -> void:
 	body.enemy.xp_reward = 1
 	body.take_damage(200)
 	var result := [game.xp, game.total_xp_received]
-	# Quarantine only the existing duplicate credit. Other mismatches still fail.
-	if result == [2, 2]:
-		pending("A 1 XP reward adds 2 to both XP counters.")
-		return
 	assert_eq(result, [1, 1])
 
 
@@ -72,20 +68,15 @@ func test_invalid_or_unearned_choice_cannot_spend_upgrade() -> void:
 	assert_eq(ship.max_health, 20)
 
 
-func test_poison_inherits_market_upgrades_before_and_during_effect() -> void:
+func test_explosive_inherits_market_upgrades_before_and_during_effect() -> void:
 	open_market(3)
-	for choice in ["damage", "speed", "weapon_poison"]:
+	for choice in ["damage", "speed", "weapon_explosive"]:
 		game.market.upgrade_requested.emit(choice)
 		await ticks(3)
 	ship.shoot()
 	var bullet = game.world.get_child(-1)
 	assert_almost_eq(bullet.velocity.length(), 750.0, 0.001)
-	var body = target(Vector2(300, 0))
-	bullet._on_body_entered(body)
-	assert_eq(body.enemy.health, 196)
-	for frame in 300:
-		body.enemy._process(1.0 / 60.0)
-	assert_eq(body.enemy.health, 182)
+	assert_eq(bullet.damage, 21)
 	open_market(2)
 	game.market.upgrade_requested.emit("damage")
 	await ticks(3)
@@ -93,14 +84,56 @@ func test_poison_inherits_market_upgrades_before_and_during_effect() -> void:
 	ship.shoot()
 	var upgraded = game.world.get_child(-1)
 	assert_almost_eq(upgraded.velocity.length(), 850.0, 0.001)
-	assert_eq(upgraded.damage, 5)
-	assert_almost_eq(upgraded.poison_damage_per_second, 3.6, 0.001)
+	assert_eq(upgraded.damage, 27)
 
 
 func test_temporary_upgrade_does_not_remove_inventory() -> void:
 	items.collect(ItemCatalog.PENETRATION)
 	open_market()
-	game.market.upgrade_requested.emit("weapon_poison")
-	assert_eq(ship.temporary_weapon, "poison")
+	game.market.upgrade_requested.emit("weapon_explosive")
+	assert_eq(ship.temporary_weapon, "explosive")
 	assert_eq(ship.weapon_time_left, 30.0)
 	assert_eq(items.count(ItemCatalog.PENETRATION), 1)
+
+
+func test_multi_level_reward_publishes_only_final_state() -> void:
+	var events := []
+	game.xp_changed.connect(func(current, goal): events.append([current, goal]))
+	game._on_xp_awarded(-1)
+	game._on_xp_awarded(0)
+	game._on_xp_awarded(16)
+	assert_eq(events, [[1, 15]])
+	assert_eq([game.player_level, game.total_xp_received, game.pending_upgrades], [3, 16, 2])
+	await ticks(3)
+	assert_true(game.market.visible, "Missing multi-level choices")
+
+
+func test_fractional_xp_and_spawn_interval_modifiers() -> void:
+	items.modifiers.set_source(&"xp_gain", &"learning", 0, 0.25)
+	for kill in 4:
+		game._on_xp_awarded(1)
+	assert_eq([game.total_xp_received, game.xp, game.player_level], [5, 0, 2])
+	items.modifiers.set_source(&"enemy_spawn_interval", &"slow", 0, 0.5)
+	assert_eq(game._enemy_interval(ship, 8.0), 12.0)
+	await ticks(3)
+
+
+func test_market_offer_catalog_excludes_invalid_weapons() -> void:
+	open_market(2)
+	for invalid in ["weapon_normal", "weapon_unknown", "weapon_"]:
+		game.market.upgrade_requested.emit(invalid)
+	assert_eq(game.pending_upgrades, 2)
+	for index in 2:
+		game.market.upgrade_requested.emit("damage")
+		await ticks(3)
+	assert_eq(ship.bullet_damage, 18)
+	assert_eq(game.pending_upgrades, 0)
+
+
+func test_poison_rounds_are_disabled() -> void:
+	assert_false(ship.WEAPONS.PROFILES.has("poison"))
+	open_market()
+	game.market.upgrade_requested.emit("weapon_poison")
+	assert_eq(game.pending_upgrades, 1)
+	ship.activate_temporary_weapon("poison")
+	assert_eq(ship.temporary_weapon, "normal")

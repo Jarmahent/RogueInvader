@@ -4,21 +4,10 @@ signal upgrade_requested(upgrade_id: String)
 
 const MENU_BUTTON_STYLE = preload("res://common/ui/menu_button_style.gd")
 
+const CATALOG := preload("res://common/items/market_catalog.gd")
+
 @export_range(1, 20) var choice_count: int = 3
-
-const TEMPORARY_CHANCE := 0.90
-
-var upgrade_pool: Array[Dictionary] = [
-	{ "id": "health", "text": "+ MAXIMUM HEALTH" },
-	{ "id": "damage", "text": "+ PROJECTILE DAMAGE" },
-	{ "id": "speed", "text": "+ PROJECTILE SPEED" },
-	{ "id": "max_stamina", "text": "+ MAX STAMINA" },
-]
-var temporary_pool: Array[Dictionary] = [
-	{ "id": "weapon_explosive", "text": "RARE: EXPLOSIVE ROUNDS (30 SEC)" },
-	{ "id": "weapon_poison", "text": "RARE: POISON ROUNDS (30 SEC)" },
-	{ "id": "weapon_shotgun", "text": "RARE: SHOTGUN (30 SEC)" },
-]
+@export_range(0.0, 1.0, 0.01) var temporary_chance := 0.90
 
 @onready var panel: PanelContainer = $MarketCenter/MarketPanel
 @onready var content = $MarketCenter/MarketPanel/MarketContent
@@ -69,20 +58,7 @@ func refresh_choices() -> void:
 		upgrade_choices.remove_child(child)
 		child.queue_free()
 
-	var choices: Array[Dictionary] = []
-	var available: Array[Dictionary] = upgrade_pool.duplicate()
-	available.shuffle()
-	var include_temporary := randf() < TEMPORARY_CHANCE
-	if include_temporary:
-		var rare_choices: Array[Dictionary] = temporary_pool.duplicate()
-		rare_choices.shuffle()
-		choices.append(rare_choices[0])
-
-	var permanent_count := mini(choice_count - choices.size(), available.size())
-	for index in range(permanent_count):
-		choices.append(available[index])
-
-	for upgrade: Dictionary in choices:
+	for upgrade in CATALOG.choices(choice_count, temporary_chance):
 		var button := UpgradeButton.new()
 
 		button.configure(upgrade["id"], upgrade["text"])

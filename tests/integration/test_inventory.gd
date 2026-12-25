@@ -21,6 +21,7 @@ func test_inventory_groups_stacks_and_refreshes_on_reopen() -> void:
 	menu._set_paused(true)
 	await ticks(4)
 	assert_eq(slots.get_child_count(), 2)
+	var original_slot: int = slots.get_child(0).get_instance_id()
 	var icon = slots.get_child(0).get_node("Frame/Icon").texture
 	assert_eq(icon, ItemCatalog.ITEMS[ItemCatalog.REACTION].icon)
 	assert_eq(slots.get_child(0).get_node("Count").text, "")
@@ -30,6 +31,7 @@ func test_inventory_groups_stacks_and_refreshes_on_reopen() -> void:
 	items.collect(ItemCatalog.PLASMA)
 	menu._set_paused(true)
 	await ticks(4)
+	assert_eq(slots.get_child(0).get_instance_id(), original_slot)
 	assert_eq(slots.get_child(1).get_node("Count").text, "3")
 	assert_eq(game.get_node("HUD/InfoPanel/Items").get_child_count(), 2)
 
@@ -44,3 +46,20 @@ func test_inventory_stays_beside_pause_buttons_on_resize() -> void:
 		assert_true(panel.end.x <= size.x, "Inventory clipped at %s" % size)
 		assert_true(menu.main_buttons.get_global_rect().end.x < panel.position.x,
 				"Inventory covered buttons at %s" % size)
+
+
+func test_hud_overflow_keeps_recent_stacks_and_full_pause_inventory() -> void:
+	var display = game.get_node("HUD/InfoPanel/Items")
+	display.visible_limit = 2
+	items.collect(ItemCatalog.BOOSTER)
+	items.collect(ItemCatalog.REACTION)
+	items.collect(ItemCatalog.PLASMA)
+	items.collect(ItemCatalog.PENETRATION)
+	items.collect(ItemCatalog.BOOSTER)
+	assert_eq(display.get_child_count(), 3)
+	assert_eq(display.get_child(-1).text, "+2 more")
+	assert_eq(display.get_child(1).get_meta("item_id"), ItemCatalog.BOOSTER)
+	assert_eq(display.get_child(1).get_child(1).text, "x2")
+	var menu = game.get_node("PauseMenu")
+	menu._set_paused(true)
+	assert_eq(menu.items_panel.slots.get_child_count(), 4)

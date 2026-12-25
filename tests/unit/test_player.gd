@@ -116,10 +116,19 @@ func test_thrust_respects_speed_limit() -> void:
 
 
 func test_temporary_weapon_replaces_previous_and_expires() -> void:
-	ship.activate_temporary_weapon("poison")
+	ship.activate_temporary_weapon("explosive")
 	assert_eq(ship.weapon_time_left, 30.0)
 	ship.activate_temporary_weapon("shotgun", 0.2)
 	assert_eq(ship.temporary_weapon, "shotgun")
 	await ticks(15)
 	assert_eq(ship.temporary_weapon, "normal")
 	assert_eq(ship.weapon_time_left, 0.0)
+
+
+func test_damage_reduction_and_healing_use_independent_stats() -> void:
+	items.modifiers.set_source(&"incoming_damage", &"armor", 0, -0.5)
+	ship.take_damage(8)
+	assert_eq(ship.health, 6)
+	items.modifiers.set_source(&"healing", &"repair", 0, 0.5)
+	assert_true(ship.heal(2))
+	assert_eq(ship.health, 9)

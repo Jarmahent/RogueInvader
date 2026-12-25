@@ -33,3 +33,13 @@ func test_offscreen_wave_frees_bodies_and_group_memberships() -> void:
 	assert_eq(game.world.get_child_count(), baseline)
 	for group in ["enemies", "halons", "asteroids", "satellites"]:
 		assert_eq(get_tree().get_nodes_in_group(group).size(), 0, group)
+
+
+func test_ordinary_pellets_have_no_particle_or_sweep_children() -> void:
+	ship.activate_temporary_weapon("shotgun")
+	ship.shoot()
+	await ticks(2)
+	for index in 6:
+		var pellet = game.world.get_child(-1 - index)
+		assert_eq(pellet.get_child_count(), 1)
+		assert_true(pellet.get_child(0) is CollisionShape2D)

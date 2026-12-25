@@ -1,11 +1,10 @@
 extends Node2D
-# The Game scene runs the asteroid spawn loop for the current run.
+## Connects the arena, spawn loops, player, progression and menus.
 
-signal gold_changed(total: int)
-signal stage_progress_changed(current: int, target: int)
-signal stage_completed(stage_number: int)
 signal xp_changed(current: int, target: int)
 
+const PROGRESSION := preload("res://levels/arena/progression.gd")
+const MARKET_CATALOG := preload("res://common/items/market_catalog.gd")
 const ASTEROID_SCRIPT = preload("res://entities/asteroid/asteroid.gd")
 const SATELLITE_SCENE := preload("res://entities/satellite/satellite.tscn")
 const HEALTH_PICKUP_SCENE := preload("res://entities/health_pickup/health_pickup.tscn")
@@ -18,7 +17,7 @@ const ZOOM_SPEED := 1.5
 # The Inspector supplies the asteroid scene and sets the timing and cap.
 @export var asteroid_scene: PackedScene
 @export var spawn_delay: float = 1.0
-@export var max_asteroids: int = 5
+@export var base_asteroid_cap: int = 30
 @export var spawn_interval: float = 2.0
 @export var halon_scene: PackedScene
 @export var halon_spawn_delay: float = 4.0
@@ -32,20 +31,35 @@ const ZOOM_SPEED := 1.5
 @export_range(0.1, 600.0, 0.1) var health_pickup_interval: float = 30.0
 @export var pickup_speed: float = 150.0
 
-var gold: int = 0
 var asteroids_destroyed: int = 0
-var xp: int = 0
-var player_level: int = 1
-var xp_to_next_level: int = 5
-var pending_upgrades: int = 0
+var progression := PROGRESSION.new()
+var upgrades := MARKET_CATALOG.new()
+var xp: int:
+	get:
+		return progression.xp
+var player_level: int:
+	get:
+		return progression.level
+var xp_to_next_level: int:
+	get:
+		return progression.target
+var total_xp_received: int:
+	get:
+		return progression.total
+var pending_upgrades: int:
+	get:
+		return progression.pending
+	set(value):
+		progression.pending = value
 var elapsed_time: float = 0.0
 var total_damage_dealt: int = 0
-var total_xp_received: int = 0
 var total_enemies_killed: int = 0
 var run_finished: bool = false
-var projectile_speed_upgrades: int = 0
-var stamina_upgrades: int = 0
+var projectile_speed_upgrades: int:
+	get:
+		return upgrades.counts.get("speed", 0)
 var world: Node2D
+var _reserved_fragments := 0
 var _target_zoom := MAX_ZOOM
 
 @onready var market = $Market
@@ -77,19 +91,20 @@ func _ready() -> void:
 			return
 
 		var difficulty := get_difficulty()
-		var asteroid_count := (
-				get_tree().get_nodes_in_group("asteroids").size()
-		)
+		var asteroid_count := get_tree().get_node_count_in_group("asteroids")
 		var asteroid_cap := int(difficulty["cap"])
 
-		if asteroid_count < asteroid_cap:
+		if asteroid_count + _reserved_fragments < asteroid_cap:
 			spawn_asteroid()
 
-		var interval := (
-				spawn_interval / float(difficulty["rate"])
-		)
+		var interval := _enemy_interval(ship, spawn_interval / float(difficulty["rate"]))
 
 		await get_tree().create_timer(interval, false).timeout
+
+
+# Existing timers finish normally. Changes take effect when scheduling the next spawn.
+func _enemy_interval(ship: Node, base: float) -> float:
+	return maxf(ship.items.modifiers.value(&"enemy_spawn_interval", base), 0.001)
 
 
 func _input(event: InputEvent) -> void:
@@ -122,7 +137,7 @@ func get_difficulty() -> Dictionary:
 
 	return {
 		"rate": 1.0 + steps * 0.38,
-		"cap": 30 + steps * 10,
+		"cap": base_asteroid_cap + steps * 10,
 	}
 
 
@@ -143,10 +158,8 @@ func adjust_debug_stat(stat: String, direction: int) -> void:
 	match stat:
 		"health":
 			ship.adjust_debug_health(direction * 10)
-		"projectile_speed":
-			ship.bullet_speed = maxf(ship.bullet_speed + direction * 100.0, 1.0)
-		"projectile_damage":
-			ship.bullet_damage = maxi(ship.bullet_damage + direction * 4, 1)
+		"projectile_speed", "projectile_damage":
+			ship.items.adjust_debug_projectile(stat, direction)
 		"stamina":
 			ship.adjust_debug_stamina(direction * 10.0)
 
@@ -265,6 +278,7 @@ func _on_asteroid_split_requested(
 		parent_velocity: Vector2
 ) -> void:
 	# Physics callbacks cannot safely add collision bodies while the world is locked.
+	_reserved_fragments += 2
 	_spawn_asteroid_fragments.call_deferred(category, max_health, world_position, parent_velocity)
 
 
@@ -274,6 +288,7 @@ func _spawn_asteroid_fragments(
 		world_position: Vector2,
 		parent_velocity: Vector2
 ) -> void:
+	_reserved_fragments -= 2
 	var direction := parent_velocity.normalized()
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT.rotated(randf_range(0.0, TAU))
@@ -322,11 +337,12 @@ func _spawn_halons() -> void:
 		if ship == null or ship.is_queued_for_deletion():
 			return
 
-		if get_tree().get_nodes_in_group("halons").size() < max_halons:
+		if get_tree().get_node_count_in_group("halons") < max_halons:
 			spawn_halon()
 
 		# Scale both spawn intervals by the same difficulty multiplier.
-		var interval := halon_spawn_interval / float(get_difficulty()["rate"])
+		var base := halon_spawn_interval / float(get_difficulty()["rate"])
+		var interval := _enemy_interval(ship, base)
 		await get_tree().create_timer(interval, false).timeout
 
 
@@ -353,10 +369,10 @@ func _spawn_crees() -> void:
 		if ship == null or ship.is_queued_for_deletion() or ship.health <= 0:
 			return
 
-		if get_tree().get_nodes_in_group("crees").size() < max_crees:
+		if get_tree().get_node_count_in_group("crees") < max_crees:
 			spawn_cree()
 
-		await get_tree().create_timer(cree_spawn_interval, false).timeout
+		await get_tree().create_timer(_enemy_interval(ship, cree_spawn_interval), false).timeout
 
 
 func _register_enemy(body: Node) -> void:
@@ -371,7 +387,7 @@ func _register_enemy(body: Node) -> void:
 
 
 func _open_market() -> void:
-	if run_finished or pending_upgrades <= 0 or market.visible:
+	if is_queued_for_deletion() or run_finished or pending_upgrades <= 0 or market.visible:
 		return
 
 	var ship := get_ship()
@@ -388,31 +404,11 @@ func _on_xp_awarded(amount: int) -> void:
 	var ship := get_ship()
 	if run_finished or ship == null or ship.is_queued_for_deletion():
 		return
-	if DebugSettings.level_on_kill:
-		total_xp_received += maxi(amount, 0)
-		player_level += 1
-		pending_upgrades += 1
-		xp_to_next_level += 5
-		xp_changed.emit(xp, xp_to_next_level)
-		_open_market.call_deferred()
+	if amount < 0:
 		return
-	xp += amount
-	total_xp_received += amount
-	xp_changed.emit(xp, xp_to_next_level)
-
-	if amount <= 0:
+	var reward: float = ship.items.modifiers.value(&"xp_gain", amount) if amount > 0 else 0.0
+	if not progression.award(maxf(reward, 0.0), DebugSettings.level_on_kill):
 		return
-
-	xp += amount
-	total_xp_received += amount
-
-	while xp >= xp_to_next_level:
-		xp -= xp_to_next_level
-		player_level += 1
-		pending_upgrades += 1
-		xp_to_next_level += 5
-
-		print("Reached level %d!" % player_level)
 	xp_changed.emit(xp, xp_to_next_level)
 	if pending_upgrades > 0:
 		_open_market.call_deferred()
@@ -447,25 +443,8 @@ func _on_upgrade_requested(upgrade_id: String) -> void:
 	if ship == null or ship.is_queued_for_deletion():
 		return
 
-	match upgrade_id:
-		"health":
-			ship.upgrade_health(10)
-		"damage":
-			ship.bullet_damage += 4
-		"speed":
-			ship.bullet_speed += 100
-			projectile_speed_upgrades += 1
-		"max_stamina":
-			ship.upgrade_stamina(10)
-			stamina_upgrades += 1
-		"weapon_explosive":
-			ship.activate_temporary_weapon("explosive")
-		"weapon_poison":
-			ship.activate_temporary_weapon("poison")
-		"weapon_shotgun":
-			ship.activate_temporary_weapon("shotgun")
-		_:
-			return
+	if not upgrades.apply(ship, upgrade_id):
+		return
 
 	sound_effects.play_upgrade()
 	pending_upgrades -= 1

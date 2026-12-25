@@ -16,6 +16,4 @@ For one script, append `-gselect=test_combat.gd`. Keep the fixed rate for timing
 | simulation | Survival, pause, projectile counts and offscreen cleanup |
 | support | Shared GutTest fixtures and physics timing |
 
-GUT marks the single-reward XP test pending when a reward of 1 credits 2 to both
-counters. Correct credit passes automatically. Other mismatches fail.
 The Web export excludes the suites and GUT.

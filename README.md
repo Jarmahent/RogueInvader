@@ -29,12 +29,13 @@ Have any suggestions? Open a new [issue](https://github.com/Jarmahent/RogueInvad
 - [x] Shooting mechanics
 - [x] Timer
 - [x] Scaling based off time
+- [x] Level-up marketplace and temporary weapons
+- [x] Dash stamina and regeneration
+- [x] Main menu and settings
+- [x] Satellite items, stacking bonuses and inventory
 
+## Development
 
-
-# To-Do
-
-- [ ] Implement a marketplace for purchasing upgrades
-- [ ] Implement a stamina mechanic for dashing
-- [ ] Implement a main menu
-- [ ] Implement different powerups
+- [Gameplay architecture and adding modifiers](docs/gameplay-architecture.md)
+- [Running the GUT suites](tests/README.md)
+- [GDScript conventions](dev/godot_script_style_guide.md)

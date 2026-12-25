@@ -108,11 +108,6 @@ func shoot() -> void:
 	bullet.collision_mask = 1
 	bullet.modulate = Color.RED
 	bullet.add_to_group("cree_projectiles")
-	# The projectile's collision box follows the visible bullet.
-	var bullet_shape := RectangleShape2D.new()
-	bullet_shape.size = Vector2(6, 10)
-	bullet.get_node("CollisionShape2D").shape = bullet_shape
-	bullet.get_node("CollisionShape2D").position = Vector2.ZERO
 	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.global_rotation = global_rotation
