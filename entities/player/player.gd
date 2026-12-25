@@ -178,21 +178,11 @@ func _physics_process(delta: float) -> void:
 		fire_cooldown = _get_current_fire_interval()
 
 
-# Draw the triangle in local coordinates. Negative Y is the ship's nose.
 func _draw() -> void:
 	# Only show the ranges in debug builds when the testing option is enabled.
 	if show_cree_range_debug and OS.is_debug_build():
 		draw_arc(Vector2.ZERO, cree_inner_range, 0.0, TAU, 96, Color(1.0, 0.2, 0.2, 0.25), 1.0, true)
 		draw_arc(Vector2.ZERO, cree_outer_range, 0.0, TAU, 128, Color(1.0, 0.2, 0.2, 0.15), 1.0, true)
-	var points := PackedVector2Array([
-		Vector2(0, -20),
-		Vector2(-12, 14),
-		Vector2(12, 14),
-		Vector2(0, -20),
-	])
-
-	draw_colored_polygon(points, Color.BLACK)
-	draw_polyline(points, Color.WHITE, 2.0, true)
 
 
 # Add the bullet to the game scene so it can travel independently of the ship.

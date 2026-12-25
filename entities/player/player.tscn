@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cg4fruum7pm03" path="res://entities/player/player.gd" id="1_l3rv8"]
 [ext_resource type="PackedScene" uid="uid://du51soth24g04" path="res://entities/projectiles/bullet/bullet.tscn" id="2_4cq66"]
 [ext_resource type="Script" path="res://common/items/run_items.gd" id="3_items"]
+[ext_resource type="Texture2D" uid="uid://c1huhb6jqjx88" path="res://entities/player/sprites/player-ship.png" id="4_ship"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_edl1i"]
 radius = 12.0
@@ -17,6 +18,12 @@ point_count = 2
 [node name="Ship" type="CharacterBody2D" unique_id=1510237601]
 script = ExtResource("1_l3rv8")
 bullet_scene = ExtResource("2_4cq66")
+
+[node name="Hull" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -2)
+scale = Vector2(1.875, 1.875)
+texture = ExtResource("4_ship")
 
 [node name="Items" type="Node2D" parent="."]
 script = ExtResource("3_items")
