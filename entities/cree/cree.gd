@@ -87,17 +87,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
-func _draw() -> void:
-	var points := PackedVector2Array([
-		Vector2(0, -20),
-		Vector2(-12, 14),
-		Vector2(12, 14),
-		Vector2(0, -20),
-	])
-	draw_colored_polygon(points, Color.BLACK)
-	draw_polyline(points, Color.RED, 2.0, true)
-
-
 func shoot() -> void:
 	if bullet_scene == null:
 		return

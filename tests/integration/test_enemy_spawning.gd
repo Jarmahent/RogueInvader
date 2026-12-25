@@ -38,6 +38,22 @@ func test_halon_spawns_at_safe_distance_and_pursues() -> void:
 	assert_true(halon.position.distance_to(ship.position) < initial, "Halon did not approach")
 
 
+func test_halon_tracks_ship_with_jaws_only_even_at_attack_range() -> void:
+	var halon = target(Vector2(200, 0))
+	for step in 16:
+		var direction := Vector2.RIGHT.rotated(step * TAU / 16.0)
+		halon.position = ship.position - direction * 200.0
+		await ticks(2)
+		var facing := Vector2.DOWN.rotated(halon.sprite.global_rotation)
+		assert_almost_eq(facing.dot(direction), 1.0, 0.0001)
+		assert_eq(halon.rotation, 0.0)
+	halon.position = ship.position + Vector2(33, 0)
+	await ticks(4)
+	assert_true(halon.attack_area.overlaps_body(ship))
+	assert_eq(halon.velocity, Vector2.ZERO)
+	assert_almost_eq(halon.sprite.global_rotation, PI / 2.0, 0.0001)
+
+
 func test_halon_contact_attacks_once_per_second() -> void:
 	target(Vector2(33, 0))
 	await ticks(5)

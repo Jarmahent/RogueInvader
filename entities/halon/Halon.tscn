@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://br0cofftiwxkk" path="res://entities/halon/halon.gd" id="1_0rofg"]
 [ext_resource type="Script" path="res://entities/enemy/enemy.gd" id="2_enemy"]
+[ext_resource type="Texture2D" uid="uid://d1wncn4ogvby8" path="res://entities/halon/halon.png" id="3_halon"]
 
 [sub_resource type="RectangleShape2D" id="BodyShape"]
 size = Vector2(40, 40)
@@ -16,6 +17,12 @@ bg_color = Color(0.6, 0, 0, 1)
 collision_layer = 2
 collision_mask = 3
 script = ExtResource("1_0rofg")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("3_halon")
+offset = Vector2(0, -2)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("BodyShape")

@@ -10,11 +10,14 @@ var attack_cooldown: float = 0.0
 
 @onready var enemy: Enemy = $Enemy
 @onready var attack_area: Area2D = $AttackArea
+@onready var sprite: Sprite2D = $Sprite2D
 
 
 func _ready() -> void:
 	add_to_group("halons")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	if is_instance_valid(ship):
+		_face_ship(global_position.direction_to(ship.global_position))
 
 
 func _physics_process(delta: float) -> void:
@@ -25,6 +28,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
+	var direction := global_position.direction_to(ship.global_position)
+	_face_ship(direction)
 	attack_cooldown = maxf(attack_cooldown - delta, 0.0)
 
 	if attack_area.overlaps_body(ship):
@@ -33,13 +38,15 @@ func _physics_process(delta: float) -> void:
 			ship.take_damage(attack_damage)
 			attack_cooldown = attack_interval
 	else:
-		velocity = global_position.direction_to(ship.global_position) * speed
+		velocity = direction * speed
 
 	move_and_slide()
 
 
-func _draw() -> void:
-	draw_rect(Rect2(-20.0, -20.0, 40.0, 40.0), Color.RED)
+func _face_ship(direction: Vector2) -> void:
+	# The jaws point down in the texture. Keep both collision boxes axis-aligned.
+	if direction != Vector2.ZERO:
+		sprite.global_rotation = Vector2.DOWN.angle_to(direction)
 
 
 func take_damage(amount: int) -> void:
