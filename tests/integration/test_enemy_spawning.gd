@@ -93,6 +93,37 @@ func test_cree_aims_before_firing_and_enters_cooldown() -> void:
 	assert_eq(cree.burst_time_left, 0.0)
 
 
+func test_cree_lead_accounts_for_muzzle_and_equal_speed_targets() -> void:
+	game.spawn_cree()
+	var cree = first("crees")
+	# In one second the bullet covers 500 plus the muzzle's 24-unit head start.
+	var offset := Vector2(424, 0)
+	var aim: Vector2 = cree._intercept_offset(Vector2(419.2, 0), Vector2(0, 314.4))
+	assert_almost_eq(aim.length(), 524.0, 0.001)
+	var closing: Vector2 = cree._intercept_offset(offset, Vector2(-500, 0))
+	assert_almost_eq(closing.x, 224.0, 0.001)
+	for motion in [Vector2.ZERO, Vector2(500, 0), Vector2(450, 0), Vector2(0, 1000)]:
+		assert_eq(cree._intercept_offset(offset, motion), offset)
+
+
+func test_cree_hits_a_strafing_player_with_one_shot() -> void:
+	game.spawn_cree()
+	var cree = first("crees")
+	cree.position = Vector2(-350, 0)
+	cree.rotation = PI / 2.0
+	cree.fire_interval = 3.0
+	ship.velocity = Vector2(0, 200)
+	await ticks(12)
+	var bullet = first("cree_projectiles")
+	assert_not_null(bullet)
+	if bullet == null:
+		return
+	assert_true(bullet.velocity.y > 200.0, "Shot should lead the moving ship")
+	assert_almost_eq(bullet.velocity.length(), cree.bullet_speed, 0.001)
+	await ticks(55)
+	assert_eq(ship.health, 9)
+
+
 func test_enemies_despawn_after_five_continuous_offscreen_seconds_without_rewards() -> void:
 	game.spawn_asteroid()
 	game.spawn_halon()

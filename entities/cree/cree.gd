@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 signal shot_fired
 
-@export var ship: Node2D
+@export var ship: CharacterBody2D
 @export var bullet_scene: PackedScene
 @export var move_speed: float = 180.0
 @export var turn_speed: float = 4.0
@@ -69,7 +69,8 @@ func _physics_process(delta: float) -> void:
 		if burst_time_left > 0.0:
 			_end_burst()
 	else:
-		var target_angle := direction_to_ship.angle() + PI / 2.0
+		var aim := _intercept_offset(ship.global_position - global_position, ship.velocity)
+		var target_angle := aim.angle() + PI / 2.0
 		global_rotation = rotate_toward(global_rotation, target_angle, turn_speed * delta)
 		var aimed := absf(angle_difference(global_rotation, target_angle)) <= 0.08
 		if in_range and aimed and cooldown_left <= 0.0 and burst_time_left <= 0.0:
@@ -78,6 +79,8 @@ func _physics_process(delta: float) -> void:
 
 		if burst_time_left > 0.0:
 			if aimed and shot_time_left <= 0.0:
+				# Finish the last few degrees so the muzzle and shot share the exact lead.
+				global_rotation = target_angle
 				shoot()
 				shot_time_left = fire_interval
 			burst_time_left = maxf(burst_time_left - delta, 0.0)
@@ -85,6 +88,26 @@ func _physics_process(delta: float) -> void:
 				_end_burst()
 
 	move_and_slide()
+
+
+# Solve |offset + target_velocity * t| = muzzle_reach + bullet_speed * t.
+# The earliest positive root in this form also works when both speeds are equal.
+func _intercept_offset(offset: Vector2, target_velocity: Vector2) -> Vector2:
+	var reach := -muzzle.position.y
+	var a := target_velocity.length_squared() - bullet_speed * bullet_speed
+	var b := offset.dot(target_velocity) - reach * bullet_speed
+	var c := offset.length_squared() - reach * reach
+	var discriminant := b * b - a * c
+	if discriminant < 0.0 or c <= 0.0:
+		return offset
+
+	var divisor := sqrt(discriminant) - b
+	if divisor <= 0.0:
+		return offset
+	var travel_time := c / divisor
+	if travel_time > bullet_lifetime:
+		return offset
+	return offset + target_velocity * travel_time
 
 
 func shoot() -> void:
